@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+- **"Require walk-away confirmation" waits long enough.** With it on, LEAVE/LOCK gave you only
+  20 seconds to confirm you'd left. Android often takes 30 to 60 seconds to report that you're
+  walking, and the geofence needs a GPS fix plus about 20 seconds of walking, so runs often ended
+  "No walk-away confirmation within the window — not locking." even when you had walked away. It
+  now waits up to 90 seconds. If you come back and the car's Bluetooth reconnects, the run is
+  still cancelled straight away. With the setting off, nothing changes: after 20 seconds it
+  locks on the Bluetooth disconnect alone.
+- **Demo mode can't hide any more.** Home now opens with a "Demo mode is on" notice when the app
+  is using its simulated car, and each auto-lock run in Demo mode says so in the activity log.
+  Before, the only sign was a small "DEMO" label, so the app could look like it was watching
+  your real car while it never touched it.
+
 ## [0.4.0] - 2026-11-27
 
 - **Lock and unlock show that they're working.** After you confirm Lock or Unlock on Home, the

@@ -911,8 +911,8 @@ class AutoLockControllerTest {
             f.controller.state.value.detection,
         )
 
-        // Advance beyond the 20-second confirm timeout window
-        testTime += 20_001L
+        // Advance beyond the 90-second confirm window (confirmation required)
+        testTime += 90_001L
         advanceTimeBy(250)
         runCurrent()
 
@@ -927,6 +927,63 @@ class AutoLockControllerTest {
                 it.message.contains("No walk-away confirmation within the window — not locking.")
             }
         )
+    }
+
+    @Test
+    fun demoModeRunSaysItUsesTheSimulatedCar() = runTest {
+        val f = Fixture(backgroundScope)
+        f.settings.value = f.settings.value.copy(demoMode = true)
+        coEvery { f.client.status(any(), any()) } returns f.unlocked()
+
+        f.controller.onTriggerFired()
+        runCurrent()
+
+        assertTrue(f.log.entries.value.any { it.message == DEMO_RUN_LINE })
+    }
+
+    @Test
+    fun realRunDoesNotMentionDemoMode() = runTest {
+        val f = Fixture(backgroundScope)
+        coEvery { f.client.status(any(), any()) } returns f.unlocked()
+
+        f.controller.onTriggerFired()
+        runCurrent()
+
+        assertTrue(f.log.entries.value.none { it.message == DEMO_RUN_LINE })
+    }
+
+    @Test
+    fun requiredWalkAwayWaitsPastTwentySecondsForWalking() = runTest {
+        val f = Fixture(backgroundScope)
+        var testTime = 1_000_000L
+        f.controller.clock = { testTime }
+        f.settings.value = f.settings.value.copy(
+            useActivityRecognition = true,
+            useGeofence = false,
+            requireWalkAwayConfirmation = true,
+        )
+        stubUnlockedThenLocked(f, testTime)
+
+        f.controller.onTriggerFired()
+        runCurrent()
+
+        // Activity Recognition often takes longer than 20 s to report walking: still waiting.
+        testTime += 40_000L
+        advanceTimeBy(250)
+        runCurrent()
+        assertEquals(DetectionState.CONFIRMING, f.controller.state.value.detection)
+
+        f.controller.onWalkingConfirmed()
+        runCurrent()
+        assertEquals(DetectionState.GRACE, f.controller.state.value.detection)
+
+        advanceTimeBy(250)
+        runCurrent()
+        advanceTimeBy(1_000)
+        runCurrent()
+
+        coVerify(exactly = 1) { f.client.lock("test-vehicle") }
+        assertEquals(DetectionState.LOCKED, f.controller.state.value.detection)
     }
 
     @Test
@@ -1515,8 +1572,8 @@ class AutoLockControllerTest {
 
         assertEquals(DetectionState.CONFIRMING, f.controller.state.value.detection)
 
-        // The 20-second confirmation window runs out with you still next to the car.
-        testTime += 20_001L
+        // The 90-second confirmation window runs out with you still next to the car.
+        testTime += 90_001L
         advanceTimeBy(250)
         runCurrent()
 
@@ -1562,7 +1619,7 @@ class AutoLockControllerTest {
         assertTrue(f.log.entries.value.none { it.message.startsWith("Walking detected") })
     }
 
-    /** Runs a walk-away run with no confirmation until the 20 s window runs out (skip). */
+    /** Runs a walk-away run with no confirmation until the 90 s window runs out (skip). */
     private fun TestScope.skipForNoWalkAway(f: Fixture) {
         var testTime = 1_000_000L
         f.controller.clock = { testTime }
@@ -1572,7 +1629,7 @@ class AutoLockControllerTest {
         )
         f.controller.onTriggerFired()
         runCurrent()
-        testTime += 20_001L
+        testTime += 90_001L
         advanceTimeBy(250)
         runCurrent()
     }
@@ -1666,7 +1723,7 @@ class AutoLockControllerTest {
 
         assertEquals(DetectionState.CONFIRMING, f.controller.state.value.detection)
 
-        testTime += 20_001L
+        testTime += 90_001L
         advanceTimeBy(250)
         runCurrent()
 
@@ -2413,3 +2470,5 @@ class AutoLockControllerTest {
         coVerify(exactly = 0) { f.client.status(any(), true) }
     }
 }
+
+private const val DEMO_RUN_LINE = "Demo mode is on: using a simulated car, not your real one."

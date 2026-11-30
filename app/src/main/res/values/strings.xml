@@ -111,6 +111,9 @@
     <string name="home_recent_activity">Recent activity</string>
     <string name="home_vehicles">Vehicles</string>
     <string name="home_reauth">Your session expired. Sign in again to keep LEAVE/LOCK working.</string>
+    <string name="home_demo_title">Demo mode is on</string>
+    <string name="home_demo_body">LEAVE/LOCK is using a simulated car. Nothing here is your real car, and auto-lock never locks it. Turn off Demo mode in Settings.</string>
+    <string name="home_demo_action">Open Settings</string>
     <string name="home_low_volt_title">12V battery low</string>
     <string name="home_low_volt_body">The 12V battery is at %1$d%%. Drive or charge soon to avoid a no-start.</string>
     <string name="home_low_volt_body_generic">The 12V battery is running low. Drive or charge soon to avoid a no-start.</string>

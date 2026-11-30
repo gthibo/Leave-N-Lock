@@ -99,7 +99,12 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
 ### 4a. "I left the car" detection
 1. **Primary trigger:** car Bluetooth `ACL_DISCONNECTED` (user picks the paired device).
 2. **Confirmation (optional):** Activity Recognition (→ walking) and/or geofence distance polling
-   during the confirm window. `requireWalkAwayConfirmation` makes them mandatory.
+   during the confirm window. `requireWalkAwayConfirmation` makes them mandatory. The window is
+   `CONFIRM_TIMEOUT_MS` (20 s; afterwards Bluetooth alone moves on to the grace countdown) or,
+   when confirmation is required, `REQUIRED_CONFIRM_TIMEOUT_MS` (90 s; afterwards the run is
+   skipped). Activity Recognition often reports walking only after 30–60 s, so 20 s skipped real
+   walk-aways. A Demo-mode run logs "Demo mode is on: using a simulated car, not your real one."
+   first, and Home shows `DemoModeBanner` at the top while `demoMode` is on.
    **Parked spot** (`rememberParkedLocation`): at the start of a run the controller launches
    `rememberParkedSpot()` beside the evaluation (`parkedJob`, so a ~20 s GPS wait never delays
    the lock); `cancel()` cancels it (a reconnect means it wasn't a parking spot). It logs a WARN
@@ -494,3 +499,11 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   `<data-extraction-rules>` root excluding every domain from `<cloud-backup>` and
   `<device-transfer>`. Android 11 and below keep `fullBackupContent="false"`, so no separate
   file. No CHANGELOG entry (not user-visible).
+- 2026-11-30 — Walk-away window and Demo banner (`claude/walkaway-window-demo-banner`). Phone
+  check: the release app was left in Demo mode (fake car: 72%, 198 mi, "door open" whenever
+  unlocked) and the debug app had auto-lock off, so nothing locked the real car; on top of that,
+  both of the morning's runs skipped with "No walk-away confirmation" after the 20 s window. Now
+  `REQUIRED_CONFIRM_TIMEOUT_MS` = 90 s when `requireWalkAwayConfirmation` is on (20 s otherwise,
+  unchanged); Home's first item is a "Demo mode is on" banner (Open Settings) while `demoMode`
+  is on; Demo runs log a line saying so. 3 new controller tests, 4 required-window tests moved
+  to 90 s; 264 green, lint 0 errors.

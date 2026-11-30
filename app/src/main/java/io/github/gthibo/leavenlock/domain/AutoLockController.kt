@@ -146,6 +146,10 @@ class AutoLockController @Inject constructor(
             log.add(LogLevel.WARN, "No vehicle selected; ignoring trigger.")
             return
         }
+        // Demo mode reads and "locks" a fake car; say so, or the log reads like a real run.
+        if (settings.demoMode) {
+            log.add(LogLevel.INFO, "Demo mode is on: using a simulated car, not your real one.")
+        }
         // Respect the optional active-hours schedule.
         val nowMinutes = java.util.Calendar.getInstance().let {
             it.timeInMillis = clock()
@@ -178,7 +182,11 @@ class AutoLockController @Inject constructor(
             )
         }
         var lastGeoCheckMs = 0L
-        val confirmDeadline = clock() + CONFIRM_TIMEOUT_MS
+        // With confirmation required, wait longer: Activity Recognition often reports walking only
+        // after 30-60 s, and the geofence needs a GPS fix plus ~20 s of walking. A car Bluetooth
+        // reconnect still cancels the run at any point.
+        val confirmDeadline = clock() +
+            if (settings.requireWalkAwayConfirmation) REQUIRED_CONFIRM_TIMEOUT_MS else CONFIRM_TIMEOUT_MS
         while (_state.value.detection == DetectionState.CONFIRMING) {
             if (clock() > confirmDeadline) {
                 // No corroboration in time. If the user requires a walk-away confirmation, don't
@@ -632,7 +640,10 @@ class AutoLockController @Inject constructor(
     }
 
     private companion object {
+        /** Confirm window when walk-away confirmation is optional (Bluetooth alone locks after it). */
         const val CONFIRM_TIMEOUT_MS = 20_000L
+        /** Confirm window when walk-away confirmation is required (no confirmation → skip). */
+        const val REQUIRED_CONFIRM_TIMEOUT_MS = 90_000L
         const val CONFIRM_LOCK_TIMEOUT_MS = 120_000L
         const val GEO_POLL_MS = 3_000L
         /** GPS wait per walk-away poll (the first poll warms GPS up; later ones are quick). */

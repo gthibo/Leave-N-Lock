@@ -162,6 +162,10 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(PorcelainSpace.s4),
                 contentPadding = PaddingValues(top = PorcelainSpace.s1, bottom = PorcelainSpace.s6),
             ) {
+                if (settings.demoMode) {
+                    // First thing on screen: in Demo mode nothing reaches the real car.
+                    item { DemoModeBanner(onOpenSettings = onOpenSettings) }
+                }
                 item {
                     StatusCard(
                         enabled = settings.enabled,
@@ -328,6 +332,24 @@ private fun ReauthBanner(onSignIn: () -> Unit) {
             Text(stringResource(R.string.home_reauth), style = PorcelainText.body, modifier = Modifier.weight(1f))
         }
         PgButton(text = stringResource(R.string.action_sign_in), onClick = onSignIn, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun DemoModeBanner(onOpenSettings: () -> Unit) {
+    PgCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PorcelainSpace.s3)) {
+            PgIcon(R.drawable.ic_pg_car, contentDescription = null, tint = Porcelain.colors.warn)
+            Text(stringResource(R.string.home_demo_title), style = PorcelainText.heading3, color = Porcelain.colors.warn)
+        }
+        Text(stringResource(R.string.home_demo_body), style = PorcelainText.body, color = mutedText)
+        PgButton(
+            text = stringResource(R.string.home_demo_action),
+            onClick = onOpenSettings,
+            modifier = Modifier.fillMaxWidth(),
+            variant = ButtonVariant.Tonal,
+            icon = R.drawable.ic_pg_sliders,
+        )
     }
 }
 
