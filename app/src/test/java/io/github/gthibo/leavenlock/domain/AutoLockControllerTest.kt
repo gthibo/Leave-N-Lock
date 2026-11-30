@@ -385,7 +385,7 @@ class AutoLockControllerTest {
 
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("A newer cached status reports locked")
+                it.message.contains("Confirmed: the car now reports locked")
             }
         )
     }

@@ -542,7 +542,7 @@ class AutoLockController @Inject constructor(
                     onLocked(settings, status)
                     log.add(
                         LogLevel.SUCCESS,
-                        "A newer cached status reports locked."
+                        "Confirmed: the car now reports locked."
                     )
                     maybePostDeparture(settings, status, locked = true)
                     return
