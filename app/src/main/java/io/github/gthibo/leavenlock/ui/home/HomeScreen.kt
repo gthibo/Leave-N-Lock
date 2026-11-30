@@ -525,6 +525,8 @@ private fun VehicleStatusCard(
                     }
                     Text(
                         text = when {
+                            ui.askingCar -> stringResource(R.string.home_asking_car)
+
                             ui.loading -> stringResource(R.string.home_refreshing)
 
                             status != null -> ui.statusAsOfEpochMs?.let {

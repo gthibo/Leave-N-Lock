@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- **Refresh shows the car as it is now.** The Refresh button (and pulling down) on Home only
+  fetched the status Hyundai keeps for your car, which can be a day old, so it could keep showing
+  yesterday's state. Now, when that status is more than 5 minutes old, Refresh asks the car
+  directly; the card reads "Asking the car…" while it waits, which can take a minute. If the car
+  doesn't answer, you keep the old status with a note saying so. Opening the app still never
+  wakes the car.
 - **No more "Already locked" when the car isn't.** Before locking, LEAVE/LOCK reads the status
   Hyundai keeps for your car. That status only updates when the car reports in, and it can be a
   day old: a "Locked" from yesterday made the app skip with "Already locked" while the car sat

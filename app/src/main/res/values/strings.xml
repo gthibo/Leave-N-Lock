@@ -147,6 +147,8 @@
     <string name="home_state_error">Something went wrong.</string>
     <string name="home_vehicle">VEHICLE</string>
     <string name="home_refreshing">Refreshing…</string>
+    <string name="home_asking_car">Hyundai\'s saved status is out of date. Asking the car… (can take a minute)</string>
+    <string name="home_car_no_answer">The car didn\'t answer, so this is Hyundai\'s last saved status. Check the time above.</string>
     <string name="home_not_checked">Not checked yet</string>
     <string name="home_updated">Updated %1$s</string>
     <string name="home_updated_unknown">Update time unknown</string>

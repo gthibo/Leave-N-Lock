@@ -153,8 +153,11 @@ Host `https://api.telematics.hyundaiusa.com`. Verified against `hyundai_kia_conn
 - **Status:** `GET /ac/v2/rcs/rvs/vehicleStatus`. `forceRefresh = false` → header `refresh: false`
   (Hyundai's cached snapshot); `forceRefresh = true` → `refresh: true` (wakes the car for a live
   reading; 90 s timeout instead of the app-wide 30 s, when `HttpTimeout` is installed). Live reads
-  drain the 12V battery and count toward Hyundai's limits, so only the auto-lock verify step uses
-  them; Home, the widget worker and the pre-lock read stay cached. `dateTime` → `timestamp` +
+  drain the 12V battery and count toward Hyundai's limits, so they happen only when the cached
+  snapshot is too old to trust or as a last resort: the pre-lock read (`readLiveStatus`) and
+  Home's Refresh button / pull (`ManualStatusRead`) when the snapshot isn't `LockPolicy.isFresh`,
+  and the verify step's final try. App open and the widget worker stay cached (never wake the
+  car). The snapshot only updates when the car reports in, so it can be a day old. `dateTime` → `timestamp` +
   `reportedAtEpochMs`; `LockPolicy` skips if the report is missing, in the future or > 5 min old.
 - **Range:** `evStatus.drvDistance[0].rangeByFuel.totalAvailableRange`, else `dte`, each
   `{value, unit}`; unit 1 = km (converted), 2/3 = miles (`DISTANCE_UNITS` in
@@ -533,3 +536,8 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   Settings and Help. The fixture now sets `requireWalkAwayConfirmation = false` explicitly.
   273 green. Note: `app/build` had a stuck Windows handle; tests ran with an init script that
   sets `layout.buildDirectory` to `build-alt/` (untracked, not committed).
+- 2026-11-30 — Same branch: Home's Refresh (button and pull) showed yesterday's status, since it
+  only read the cached snapshot (by design since 2026-11-05). Now `ManualStatusRead.read`: cached
+  first; if not fresh (> 5 min), one live read (95 s cap), card text "Asking the car…"
+  (`VehicleStatusUi.askingCar`); no answer → keeps the cached status with a "car didn't answer"
+  note. App open still never wakes the car. 4 tests, 277 green, lint 0 errors.
