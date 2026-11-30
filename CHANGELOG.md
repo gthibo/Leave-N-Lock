@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.5.0] - 2026-11-30
 
 - **"Already secure" only when it is.** Home and the notification said "Already secure — nothing
   to do" after every skipped run, including ones that left the car unlocked (an out-of-date
@@ -191,6 +191,7 @@ Hyundai Ioniq 5 through Hyundai BlueLink (US) when you walk away.
   installed next to the original app.
 - **Tested on** an Ioniq 5 only. Other BlueLink-enabled US Hyundais may work.
 
+[0.5.0]: https://github.com/gthibo/Leave-N-Lock/releases/tag/v0.5.0
 [0.4.0]: https://github.com/gthibo/Leave-N-Lock/releases/tag/v0.4.0
 [0.3.0]: https://github.com/gthibo/Leave-N-Lock/releases/tag/v0.3.0
 [0.2.0]: https://github.com/gthibo/Leave-N-Lock/releases/tag/v0.2.0
