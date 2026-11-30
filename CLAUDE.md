@@ -128,7 +128,11 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
    walked away · Not locked" departure notice (`postWalkAwaySkip`) unless that read shows a
    fresh LOCKED.
 3. State flow: `IDLE → (ARMED) → CONFIRMING → GRACE → VERIFYING → (AWAITING_CONFIRM) → LOCKING →
-   LOCKED / SKIPPED / NOT_LOCKED_OPEN / SENT_UNVERIFIED / ERROR`; reconnect or cancel → `ABORTED` (a car Bluetooth reconnect mid-run logs "Car Bluetooth reconnected —
+   LOCKED / SKIPPED / NOT_LOCKED_OPEN / NOT_LOCKED / SENT_UNVERIFIED / ERROR`. `SKIPPED` ("Already
+   secure") is only for a fresh "Already locked"; every other skip that leaves the car unlocked is
+   `NOT_LOCKED` with `AutoLockUiState.skipReason` (via `notLocked(reason)`: status too old /
+   unknown, engine on, walk-away not confirmed, nothing can confirm, outside active hours, dry
+   run), shown as "Not locked — <reason>" on Home and in the run notification; reconnect or cancel → `ABORTED` (a car Bluetooth reconnect mid-run logs "Car Bluetooth reconnected —
    auto-lock cancelled." via `cancel(reason)`). When adding a
    `DetectionState`, also add it to `isTerminal()` in `AutoLockService`.
 4. `AutoLockController` owns the grace timer, the pre-lock status read (up to 3 tries, 15 s
@@ -541,3 +545,9 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   first; if not fresh (> 5 min), one live read (95 s cap), card text "Asking the car…"
   (`VehicleStatusUi.askingCar`); no answer → keeps the cached status with a "car didn't answer"
   note. App open still never wakes the car. 4 tests, 277 green, lint 0 errors.
+- 2026-11-30 — Same branch: Hyundai's servers weren't updating the car's status at all (MyHyundai
+  app and web portal too, confirmed by the user; the US `refresh: true` read returned the cached
+  snapshot in ~200 ms, same request as `hyundai_kia_connect_api`). A run then skipped "Vehicle
+  status too old" but Home said "Already secure — nothing to do": every skip mapped to
+  `SKIPPED`. New `DetectionState.NOT_LOCKED` + `skipReason` (see §4a.3); 9 tests now expect
+  NOT_LOCKED. 277 green, lint 0 errors.

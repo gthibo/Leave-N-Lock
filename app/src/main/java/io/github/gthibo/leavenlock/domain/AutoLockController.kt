@@ -29,6 +29,8 @@ data class AutoLockUiState(
     val graceRemaining: Int = 0,
     val lastLockAtEpochMs: Long? = null,
     val statusSummary: String? = null,
+    /** Why the run ended [DetectionState.NOT_LOCKED], in a few words ("vehicle status too old"). */
+    val skipReason: String? = null,
 )
 
 /**
@@ -156,7 +158,7 @@ class AutoLockController @Inject constructor(
             it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE)
         }
         if (!settings.isWithinSchedule(nowMinutes)) {
-            _state.value = _state.value.copy(detection = DetectionState.SKIPPED, graceRemaining = 0)
+            notLocked("outside active hours")
             log.add(LogLevel.INFO, "Outside active hours — not locking.")
             return
         }
@@ -169,7 +171,7 @@ class AutoLockController @Inject constructor(
         // "Require walk-away confirmation" with both signals off: nothing can confirm, and locking
         // on Bluetooth alone is exactly what the setting rules out. Skip, and say why.
         if (settings.requireWalkAwayConfirmation && !settings.useActivityRecognition && !settings.useGeofence) {
-            _state.value = _state.value.copy(detection = DetectionState.SKIPPED, graceRemaining = 0)
+            notLocked("nothing can confirm you left")
             log.add(
                 LogLevel.WARN,
                 "\"Require walk-away confirmation\" is on, but walking detection and the geofence are " +
@@ -205,7 +207,7 @@ class AutoLockController @Inject constructor(
                 // No corroboration in time. If the user requires a walk-away confirmation, don't
                 // lock on the Bluetooth signal alone — skip. Otherwise proceed on BT.
                 if (settings.requireWalkAwayConfirmation && !walkAwayConfirmed) {
-                    _state.value = _state.value.copy(detection = DetectionState.SKIPPED, graceRemaining = 0)
+                    notLocked("didn't confirm you walked away")
                     log.add(LogLevel.INFO, "No walk-away confirmation within the window — not locking.")
                     val now = refreshStatusAfterSkip(settings)
                     // Require-confirmation can leave the car unlocked on purpose; never silently.
@@ -272,14 +274,16 @@ class AutoLockController @Inject constructor(
 
         when (val decision = LockPolicy.decide(status, dontLockIfOpen = settings.dontLockIfOpen, nowEpochMs = clock())) {
             is LockDecision.Skip -> {
-                // A door/window skip means the car is NOT locked, so it gets its own state instead of
-                // the generic "already secure" SKIPPED. Every other skip keeps SKIPPED.
-                val blockedByOpen = decision.reason == "A door is open" ||
-                    decision.reason == "A window is open"
-                _state.value = _state.value.copy(
-                    detection = if (blockedByOpen) DetectionState.NOT_LOCKED_OPEN else DetectionState.SKIPPED,
-                    graceRemaining = 0,
-                )
+                // Only a fresh "Already locked" is "already secure" (SKIPPED). A door/window skip has
+                // its own state; every other skip (status too old, unknown, engine on…) leaves the
+                // car NOT locked and must say so, never "already secure".
+                when (decision.reason) {
+                    "Already locked" ->
+                        _state.value = _state.value.copy(detection = DetectionState.SKIPPED, graceRemaining = 0)
+                    "A door is open", "A window is open" ->
+                        _state.value = _state.value.copy(detection = DetectionState.NOT_LOCKED_OPEN, graceRemaining = 0)
+                    else -> notLocked(decision.reason.replaceFirstChar { it.lowercase() })
+                }
                 log.add(LogLevel.INFO, "Skipped: ${decision.reason}.")
                 maybePostDeparture(settings, status, locked = false, skipReason = decision.reason)
             }
@@ -337,6 +341,11 @@ class AutoLockController @Inject constructor(
             // Best effort: the card keeps its last status.
             null
         }
+    }
+
+    /** Ends the run NOT_LOCKED: the car wasn't locked, and [reason] says why (Home, notification). */
+    private fun notLocked(reason: String) {
+        _state.value = _state.value.copy(detection = DetectionState.NOT_LOCKED, graceRemaining = 0, skipReason = reason)
     }
 
     /** "Not locked" notice after a walk-away skip (gated by the departure-summary setting). */
@@ -473,10 +482,7 @@ class AutoLockController @Inject constructor(
                 LogLevel.INFO,
                 "DRY RUN: would attempt to lock. No command sent; lock state unchanged."
             )
-            _state.value = _state.value.copy(
-                detection = DetectionState.SKIPPED,
-                graceRemaining = 0,
-            )
+            notLocked("Dry run, no lock sent")
             return
         }
 

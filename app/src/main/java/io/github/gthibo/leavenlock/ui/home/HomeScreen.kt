@@ -173,6 +173,7 @@ fun HomeScreen(
                         dryRun = settings.runMode == RunMode.DRY_RUN,
                         detection = autoLock.detection,
                         graceRemaining = autoLock.graceRemaining,
+                        skipReason = autoLock.skipReason,
                         graceTotal = settings.graceSeconds,
                         vehicleName = settings.vehicleNickname,
                         onToggle = viewModel::setEnabled,
@@ -390,6 +391,7 @@ private fun StatusCard(
     dryRun: Boolean,
     detection: DetectionState,
     graceRemaining: Int,
+    skipReason: String? = null,
     graceTotal: Int,
     vehicleName: String?,
     onToggle: (Boolean) -> Unit,
@@ -440,6 +442,8 @@ private fun StatusCard(
                 DetectionState.ERROR -> stringResource(R.string.home_state_error)
                 DetectionState.SENT_UNVERIFIED -> stringResource(R.string.home_state_unverified)
                 DetectionState.NOT_LOCKED_OPEN -> stringResource(R.string.home_state_not_locked_open)
+                DetectionState.NOT_LOCKED -> skipReason?.let { stringResource(R.string.home_state_not_locked, it) }
+                    ?: stringResource(R.string.home_state_not_locked_plain)
             }
             Text(label, style = PorcelainText.body, color = mutedText)
         }

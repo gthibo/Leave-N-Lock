@@ -190,7 +190,7 @@ class AutoLockControllerTest {
         coVerify(exactly = 1) { f.client.status("test-vehicle", false) }
         coVerify(exactly = 0) { f.client.lock(any()) }
         assertEquals(
-            DetectionState.SKIPPED,
+            DetectionState.NOT_LOCKED,
             f.controller.state.value.detection,
         )
         assertNull(f.controller.state.value.lastLockAtEpochMs)
@@ -706,7 +706,7 @@ class AutoLockControllerTest {
         runCurrent()
 
         assertEquals(
-            DetectionState.SKIPPED,
+            DetectionState.NOT_LOCKED,
             f.controller.state.value.detection,
         )
         assertEquals(0, f.controller.state.value.graceRemaining)
@@ -918,7 +918,7 @@ class AutoLockControllerTest {
         runCurrent()
 
         assertEquals(
-            DetectionState.SKIPPED,
+            DetectionState.NOT_LOCKED,
             f.controller.state.value.detection,
         )
         assertEquals(0, f.controller.state.value.graceRemaining)
@@ -1578,7 +1578,7 @@ class AutoLockControllerTest {
         advanceTimeBy(250)
         runCurrent()
 
-        assertEquals(DetectionState.SKIPPED, f.controller.state.value.detection)
+        assertEquals(DetectionState.NOT_LOCKED, f.controller.state.value.detection)
         assertEquals(0, f.controller.state.value.graceRemaining)
         // The skip refreshes the card from Hyundai's cache only; it never wakes the car.
         coVerify(exactly = 0) { f.client.status(any(), true) }
@@ -1642,7 +1642,7 @@ class AutoLockControllerTest {
 
         skipForNoWalkAway(f)
 
-        assertEquals(DetectionState.SKIPPED, f.controller.state.value.detection)
+        assertEquals(DetectionState.NOT_LOCKED, f.controller.state.value.detection)
         // One cached read, saved as a plain read, so Home / widget show the car as it is now.
         coVerify(exactly = 1) { f.client.status("test-vehicle", false) }
         coVerify(exactly = 1) { f.cache.saveStatus(match { it.lockState == LockState.UNLOCKED }, any(), false) }
@@ -1656,7 +1656,7 @@ class AutoLockControllerTest {
 
         skipForNoWalkAway(f)
 
-        assertEquals(DetectionState.SKIPPED, f.controller.state.value.detection)
+        assertEquals(DetectionState.NOT_LOCKED, f.controller.state.value.detection)
         coVerify(exactly = 0) { f.cache.saveStatus(any(), any(), any()) }
         // Best effort only: no "Could not read vehicle status" failure for a run that wasn't locking.
         assertTrue(f.log.entries.value.none { it.message.contains("Could not read vehicle status") })
@@ -1728,7 +1728,7 @@ class AutoLockControllerTest {
         advanceTimeBy(250)
         runCurrent()
 
-        assertEquals(DetectionState.SKIPPED, f.controller.state.value.detection)
+        assertEquals(DetectionState.NOT_LOCKED, f.controller.state.value.detection)
         // Only the one starting-point read; with no starting point there is nothing to poll.
         coVerify(exactly = 1) { f.locationHelper.currentLocation(any()) }
         // Only the cached card refresh after the skip; never a live read.
@@ -1844,6 +1844,9 @@ class AutoLockControllerTest {
 
         coVerify(exactly = 0) { f.client.lock(any()) }
         assertTrue(f.log.entries.value.any { it.message == "Skipped: Vehicle status too old." })
+        // Never "already secure": the car wasn't locked, and Home / the notification say why.
+        assertEquals(DetectionState.NOT_LOCKED, f.controller.state.value.detection)
+        assertEquals("vehicle status too old", f.controller.state.value.skipReason)
         assertTrue(f.log.entries.value.any { it.message.contains("Couldn't get a live status: temporary 503") })
     }
 
@@ -1880,7 +1883,7 @@ class AutoLockControllerTest {
 
         // "Require" means only lock on a walk-away signal: with none turned on, skip, never lock.
         assertTrue(f.log.entries.value.any { it.message.contains("nothing can confirm you left") })
-        assertEquals(DetectionState.SKIPPED, f.controller.state.value.detection)
+        assertEquals(DetectionState.NOT_LOCKED, f.controller.state.value.detection)
         coVerify(exactly = 0) { f.client.lock(any()) }
     }
 
@@ -2265,7 +2268,7 @@ class AutoLockControllerTest {
     }
 
     @Test
-    fun engineRunningStillEndsSkippedNotOpenState() = runTest {
+    fun engineRunningEndsNotLockedWithReason() = runTest {
         val f = Fixture(backgroundScope)
         coEvery { f.client.status(any(), any()) } returns f.unlocked().copy(engineRunning = true)
 
@@ -2274,7 +2277,7 @@ class AutoLockControllerTest {
         advanceTimeBy(1_000)
         runCurrent()
 
-        assertEquals(DetectionState.SKIPPED, f.controller.state.value.detection)
+        assertEquals(DetectionState.NOT_LOCKED, f.controller.state.value.detection)
         coVerify(exactly = 0) { f.client.lock(any()) }
         assertTrue(
             f.log.entries.value.any { it.message.contains("Skipped: Engine running.") }

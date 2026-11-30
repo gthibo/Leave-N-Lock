@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- **"Already secure" only when it is.** Home and the notification said "Already secure — nothing
+  to do" after every skipped run, including ones that left the car unlocked (an out-of-date
+  status, "Require walk-away confirmation" not confirmed, outside active hours, car on, a Dry
+  run). Those now read "Not locked — " and the reason, for example "Not locked — vehicle status
+  too old". "Already secure" is kept for a car that a current status shows locked.
 - **Refresh shows the car as it is now.** The Refresh button (and pulling down) on Home only
   fetched the status Hyundai keeps for your car, which can be a day old, so it could keep showing
   yesterday's state. Now, when that status is more than 5 minutes old, Refresh asks the car

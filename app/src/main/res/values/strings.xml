@@ -51,6 +51,8 @@
     <string name="notif_unverified_body">Lock command sent, but not verified.</string>
     <string name="notif_not_locked_open_title">Not locked</string>
     <string name="notif_not_locked_open_body">A door or window is open, so the car was left unlocked.</string>
+    <string name="notif_not_locked_body">The car was not locked: %1$s.</string>
+    <string name="notif_not_locked_no_reason">see the activity log</string>
     <string name="notif_default_title">LEAVE/LOCK</string>
     <string name="notif_default_body">Watching for you leaving the car.</string>
 
@@ -143,6 +145,8 @@
     <string name="home_state_skipped">Already secure — nothing to do.</string>
     <string name="home_state_unverified">Lock sent, not verified</string>
     <string name="home_state_not_locked_open">Not locked — a door or window is open</string>
+    <string name="home_state_not_locked">Not locked — %1$s</string>
+    <string name="home_state_not_locked_plain">Not locked</string>
     <string name="home_state_aborted">Cancelled.</string>
     <string name="home_state_error">Something went wrong.</string>
     <string name="home_vehicle">VEHICLE</string>
