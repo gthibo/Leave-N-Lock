@@ -28,6 +28,25 @@ class LockStateMachineTest {
     }
 
     @Test
+    fun withBothSignalsOnEitherOneConfirms() {
+        val geoFirst = LockStateMachine(AppSettings(useActivityRecognition = true, useGeofence = true))
+        val waiting = geoFirst.next(DetectionState.ARMED, DetectionEvent.CarBluetoothDisconnected)
+        assertEquals(DetectionState.CONFIRMING, waiting)
+        assertEquals(DetectionState.GRACE, geoFirst.next(waiting, DetectionEvent.MovedBeyondGeofence))
+
+        val walkFirst = LockStateMachine(AppSettings(useActivityRecognition = true, useGeofence = true))
+        walkFirst.next(DetectionState.ARMED, DetectionEvent.CarBluetoothDisconnected)
+        assertEquals(DetectionState.GRACE, walkFirst.next(waiting, DetectionEvent.WalkingConfirmed))
+    }
+
+    @Test
+    fun aSignalThatIsOffDoesNotConfirm() {
+        val sm = LockStateMachine(AppSettings(useActivityRecognition = true, useGeofence = false))
+        val waiting = sm.next(DetectionState.ARMED, DetectionEvent.CarBluetoothDisconnected)
+        assertEquals(DetectionState.CONFIRMING, sm.next(waiting, DetectionEvent.MovedBeyondGeofence))
+    }
+
+    @Test
     fun reconnectAborts() {
         val sm = LockStateMachine(AppSettings())
         val next = sm.next(DetectionState.GRACE, DetectionEvent.CarBluetoothReconnected)

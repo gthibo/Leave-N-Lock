@@ -23,11 +23,14 @@ where you parked.
 
 ## How it works
 1. **Trigger:** your phone disconnects from the car's Bluetooth, and a check starts.
-2. **Confirm** *(optional)*: activity recognition (driving → walking) and/or a geofence confirm
-   you really walked away.
+2. **Confirm**: activity recognition (driving → walking) or a geofence confirms you really
+   walked away; either one is enough. On by default, with "Require walk-away confirmation", so the
+   car never locks with your phone still inside. The geofence radius is 50–250 ft: phone GPS is
+   usually only accurate to about 15–50 ft, so a smaller radius could be crossed by GPS drift.
 3. **Grace:** a short countdown you can cancel from the notification.
-4. **Verify:** the app reads the car's status from BlueLink. It only continues if the car is
-   unlocked, the engine is off, and (by default) no door or window is open.
+4. **Verify:** the app reads the car's status from BlueLink. It only continues if the status is
+   recent, the car is unlocked, the engine is off, and (by default) no door or window is open.
+   If Hyundai's saved status is out of date, it asks the car directly first.
 5. **Lock:** sends the BlueLink lock command and waits for the car to confirm it. In **Dry run**
    it only logs what it *would* have done.
 

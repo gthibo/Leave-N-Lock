@@ -96,6 +96,8 @@ object AutoLockNotification {
         statusSummary: String? = null,
         showLockNow: Boolean = false,
         channelId: String = AutoLockApp.CHANNEL_ID,
+        /** Why a [DetectionState.NOT_LOCKED] run didn't lock. */
+        skipReason: String? = null,
     ): Notification {
         val contentIntent = PendingIntent.getActivity(
             context,
@@ -114,6 +116,8 @@ object AutoLockNotification {
             DetectionState.SKIPPED -> context.getString(R.string.notif_skipped_title) to context.getString(R.string.notif_skipped_body)
             DetectionState.SENT_UNVERIFIED -> context.getString(R.string.notif_unverified_title) to context.getString(R.string.notif_unverified_body)
             DetectionState.NOT_LOCKED_OPEN -> context.getString(R.string.notif_not_locked_open_title) to context.getString(R.string.notif_not_locked_open_body)
+            DetectionState.NOT_LOCKED -> context.getString(R.string.notif_not_locked_open_title) to
+                context.getString(R.string.notif_not_locked_body, skipReason ?: context.getString(R.string.notif_not_locked_no_reason))
             else -> context.getString(R.string.notif_default_title) to context.getString(R.string.notif_default_body)
         }
         val text = if (!statusSummary.isNullOrBlank()) "$baseText\n$statusSummary" else baseText
@@ -133,7 +137,8 @@ object AutoLockNotification {
                 state != DetectionState.LOCKED &&
                     state != DetectionState.SKIPPED &&
                     state != DetectionState.SENT_UNVERIFIED &&
-                    state != DetectionState.NOT_LOCKED_OPEN,
+                    state != DetectionState.NOT_LOCKED_OPEN &&
+                    state != DetectionState.NOT_LOCKED,
             )
             .setOnlyAlertOnce(true)
             .setContentIntent(contentIntent)

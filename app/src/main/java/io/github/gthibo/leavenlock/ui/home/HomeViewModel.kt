@@ -15,6 +15,9 @@ import io.github.gthibo.leavenlock.domain.AutoLockController
 import io.github.gthibo.leavenlock.domain.AutoLockUiState
 import io.github.gthibo.leavenlock.domain.LogEntry
 import io.github.gthibo.leavenlock.domain.ManualCommand
+import io.github.gthibo.leavenlock.domain.ManualStatus
+import io.github.gthibo.leavenlock.domain.ManualStatusRead
+import io.github.gthibo.leavenlock.R
 import io.github.gthibo.leavenlock.domain.ManualOutcome
 import io.github.gthibo.leavenlock.domain.manualCommandLogLine
 import io.github.gthibo.leavenlock.domain.StatusSummary
@@ -38,6 +41,8 @@ import io.github.gthibo.leavenlock.data.settings.RunMode
 /** UI state for the live vehicle status card. */
 data class VehicleStatusUi(
     val loading: Boolean = false,
+    /** A refresh found Hyundai's saved status out of date and is asking the car (can take ~1 min). */
+    val askingCar: Boolean = false,
     val status: VehicleStatus? = null,
     /** The card's single "Updated …" time (see [io.github.gthibo.leavenlock.data.status.CachedStatus.statusAsOfEpochMs]). */
     val statusAsOfEpochMs: Long? = null,
@@ -235,31 +240,36 @@ class HomeViewModel @Inject constructor(
             }
         }
         val vehicleId = s.vehicleId ?: "demo-ioniq5"
-        _vehicleStatus.update { it.copy(loading = true, error = null) }
+        _vehicleStatus.update { it.copy(loading = true, askingCar = false, error = null) }
         val client = provider.client(s)
         // All the Keystore/token/network work runs off the main thread so the UI never stutters.
         // null result = session expired (needs re-auth).
-        val result: Result<VehicleStatus>? = withContext(Dispatchers.IO) {
+        val result: Result<ManualStatus>? = withContext(Dispatchers.IO) {
             if (!s.demoMode && !client.ensureFreshSession()) null
-            // Always Hyundai's cached snapshot: forceRefresh = true wakes the car (12V drain, rate
-            // limit), so only the auto-lock verify step asks for a live read.
-            else runCatching { client.status(vehicleId, forceRefresh = false) }
+            // A refresh you asked for (button / pull) asks the car itself when Hyundai's saved
+            // snapshot is out of date: that snapshot can be a day old. Opening the app never wakes
+            // the car (12V drain, Hyundai's limits): it always reads the saved snapshot.
+            else if (force) runCatching {
+                ManualStatusRead.read(client, vehicleId, onAskingCar = {
+                    _vehicleStatus.update { it.copy(askingCar = true) }
+                })
+            }
+            else runCatching { ManualStatus(client.status(vehicleId, forceRefresh = false)) }
         }
         if (result == null) {
-            _vehicleStatus.update { it.copy(loading = false, error = "Session expired — please sign in again.", needsReauth = true) }
+            _vehicleStatus.update { it.copy(loading = false, askingCar = false, error = "Session expired — please sign in again.", needsReauth = true) }
             return@launch
         }
         result
-            .onSuccess { fresh ->
-                // Merge so a partial (force-refresh) response never wipes existing detail — and the
-                // notification/widget summary is built from the merged status too.
-                val merged = fresh
+            .onSuccess { read ->
+                val merged = read.status
                 val low = isLowVoltage(merged, s)
                 // The card's status and time arrive through the cache collector in init.
                 _vehicleStatus.update { ui ->
                     ui.copy(
                         loading = false,
-                        error = null,
+                        askingCar = false,
+                        error = if (read.carDidNotAnswer) appContext.getString(R.string.home_car_no_answer) else null,
                         needsReauth = false,
                         lowVoltage = low,
                     )
@@ -269,7 +279,7 @@ class HomeViewModel @Inject constructor(
             }
             .onFailure { e ->
                 // Preserve the visible status; only report the error.
-                _vehicleStatus.update { it.copy(loading = false, error = e.message ?: "Couldn't read status.") }
+                _vehicleStatus.update { it.copy(loading = false, askingCar = false, error = e.message ?: "Couldn't read status.") }
             }
     }
 

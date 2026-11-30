@@ -162,6 +162,10 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(PorcelainSpace.s4),
                 contentPadding = PaddingValues(top = PorcelainSpace.s1, bottom = PorcelainSpace.s6),
             ) {
+                if (settings.demoMode) {
+                    // First thing on screen: in Demo mode nothing reaches the real car.
+                    item { DemoModeBanner(onOpenSettings = onOpenSettings) }
+                }
                 item {
                     StatusCard(
                         enabled = settings.enabled,
@@ -169,6 +173,7 @@ fun HomeScreen(
                         dryRun = settings.runMode == RunMode.DRY_RUN,
                         detection = autoLock.detection,
                         graceRemaining = autoLock.graceRemaining,
+                        skipReason = autoLock.skipReason,
                         graceTotal = settings.graceSeconds,
                         vehicleName = settings.vehicleNickname,
                         onToggle = viewModel::setEnabled,
@@ -332,6 +337,24 @@ private fun ReauthBanner(onSignIn: () -> Unit) {
 }
 
 @Composable
+private fun DemoModeBanner(onOpenSettings: () -> Unit) {
+    PgCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PorcelainSpace.s3)) {
+            PgIcon(R.drawable.ic_pg_car, contentDescription = null, tint = Porcelain.colors.warn)
+            Text(stringResource(R.string.home_demo_title), style = PorcelainText.heading3, color = Porcelain.colors.warn)
+        }
+        Text(stringResource(R.string.home_demo_body), style = PorcelainText.body, color = mutedText)
+        PgButton(
+            text = stringResource(R.string.home_demo_action),
+            onClick = onOpenSettings,
+            modifier = Modifier.fillMaxWidth(),
+            variant = ButtonVariant.Tonal,
+            icon = R.drawable.ic_pg_sliders,
+        )
+    }
+}
+
+@Composable
 private fun LowVoltageBanner(percent: Int?) {
     PgCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PorcelainSpace.s3)) {
@@ -368,6 +391,7 @@ private fun StatusCard(
     dryRun: Boolean,
     detection: DetectionState,
     graceRemaining: Int,
+    skipReason: String? = null,
     graceTotal: Int,
     vehicleName: String?,
     onToggle: (Boolean) -> Unit,
@@ -418,6 +442,8 @@ private fun StatusCard(
                 DetectionState.ERROR -> stringResource(R.string.home_state_error)
                 DetectionState.SENT_UNVERIFIED -> stringResource(R.string.home_state_unverified)
                 DetectionState.NOT_LOCKED_OPEN -> stringResource(R.string.home_state_not_locked_open)
+                DetectionState.NOT_LOCKED -> skipReason?.let { stringResource(R.string.home_state_not_locked, it) }
+                    ?: stringResource(R.string.home_state_not_locked_plain)
             }
             Text(label, style = PorcelainText.body, color = mutedText)
         }
@@ -503,6 +529,8 @@ private fun VehicleStatusCard(
                     }
                     Text(
                         text = when {
+                            ui.askingCar -> stringResource(R.string.home_asking_car)
+
                             ui.loading -> stringResource(R.string.home_refreshing)
 
                             status != null -> ui.statusAsOfEpochMs?.let {

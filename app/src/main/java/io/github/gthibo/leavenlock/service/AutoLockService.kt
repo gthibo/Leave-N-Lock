@@ -173,7 +173,7 @@ class AutoLockService : Service() {
                     io.github.gthibo.leavenlock.widget.AutoLockWidget.refresh(this@AutoLockService)
                 }
                 currentDetection = s.detection
-                updateNotification(s.detection, s.graceRemaining, s.statusSummary)
+                updateNotification(s.detection, s.graceRemaining, s.statusSummary, s.skipReason)
                 if (s.detection == DetectionState.LOCKED && !confirmedFeedback) {
                     confirmedFeedback = true
                     playLockConfirmation()
@@ -210,9 +210,9 @@ class AutoLockService : Service() {
         vibrator.vibrate(VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE))
     }
 
-    private fun startForegroundCompat(state: DetectionState, grace: Int, summary: String? = null) {
+    private fun startForegroundCompat(state: DetectionState, grace: Int, summary: String? = null, reason: String? = null) {
         val channel = channelId()
-        postForeground(AutoLockNotification.build(this, state, grace, summary, showLockNow, channel), channel)
+        postForeground(AutoLockNotification.build(this, state, grace, summary, showLockNow, channel, reason), channel)
     }
 
     private fun startForegroundWatch() {
@@ -241,7 +241,7 @@ class AutoLockService : Service() {
     // Off = the minimal-importance channel, which keeps the foreground notification out of the status bar.
     private fun channelId(): String =
         if (showNotificationIcon) io.github.gthibo.leavenlock.AutoLockApp.CHANNEL_ID else io.github.gthibo.leavenlock.AutoLockApp.CHANNEL_ID_MINIMAL
-    private fun updateNotification(state: DetectionState, grace: Int, summary: String?) {
+    private fun updateNotification(state: DetectionState, grace: Int, summary: String?, reason: String? = null) {
         when {
             // Resting state while watching → the persistent "watching" notification.
             watchMode && state == DetectionState.IDLE -> startForegroundWatch()
@@ -251,12 +251,12 @@ class AutoLockService : Service() {
                 if (!canPostNotifications()) return
                 try {
                     NotificationManagerCompat.from(this)
-                        .notify(AutoLockNotification.NOTIFICATION_ID, AutoLockNotification.build(this, state, grace, summary, showLockNow, channelId()))
+                        .notify(AutoLockNotification.NOTIFICATION_ID, AutoLockNotification.build(this, state, grace, summary, showLockNow, channelId(), reason))
                 } catch (_: SecurityException) {
                     // Notifications permission revoked between check and post — ignore.
                 }
             }
-            else -> startForegroundCompat(state, grace, summary)
+            else -> startForegroundCompat(state, grace, summary, reason)
         }
     }
 
@@ -313,6 +313,6 @@ class AutoLockService : Service() {
 
 private fun DetectionState.isTerminal(): Boolean = when (this) {
     DetectionState.LOCKED, DetectionState.SKIPPED, DetectionState.ABORTED, DetectionState.ERROR,
-    DetectionState.SENT_UNVERIFIED, DetectionState.NOT_LOCKED_OPEN -> true
+    DetectionState.SENT_UNVERIFIED, DetectionState.NOT_LOCKED_OPEN, DetectionState.NOT_LOCKED -> true
     else -> false
 }
