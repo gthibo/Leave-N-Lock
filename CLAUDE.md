@@ -276,8 +276,22 @@ Read `design/README.md` before any UI, theme, icon, copy or notification work.
   GitHub Release (signed if the `RELEASE_*` secrets exist).
 
 ## 8. Open TODOs / known gaps
-**Where we left off (2026-11-26):** `main` holds everything and is pushed, including the widget
-Unlock… button and the refreshed app icon. The GitHub Actions Dependabot bumps are merged.
+**Where we left off (2026-11-30):** `main` holds everything and is pushed. **PR #35 is merged**
+(squash 9815d04): fresh status before locking (age checks first, live read when Hyundai's
+snapshot is > 5 min old), `NOT_LOCKED` + skip reason instead of "Already secure", either
+walk-away signal confirms, 90 s required window, new-install defaults AR + geofence + require
+on, geofence radius in feet (50–250 ft), Home Refresh asks the car when stale, Demo mode banner,
+"Confirmed: the car now reports locked." log line. It's in `## [Unreleased]`, not released yet.
+**Car test 2026-11-30 (Pixel 11 Pro, debug build of 8add0aa): walk-away auto-lock confirmed by
+the verify step**, after Hyundai fixed an outage that had frozen the car's status on their side
+(MyHyundai app and web portal too; during it a run skipped "Not locked — vehicle status too
+old", as intended). The phone runs auto-lock from the **debug** app; the release app (0.4.0)
+keeps auto-lock off so both don't fire. **Next:** more car tests on `main` — Home Refresh with a
+stale status ("Asking the car…" then a live status), the "Not locked — <reason>" text and
+notice (e.g. come back before the countdown ends), and the geofence at 250 ft (the debug app's
+stored 100 m now clamps to 76 m). Then cut v0.5.0 (versionCode 5, dated changelog, tag),
+install it over the release app and uninstall the debug app. The live `refresh: true` read has
+still only been seen returning the cached snapshot (during the outage), never a real live reply.
 **Car test 2026-11-06 (Pixel 11 Pro, Ioniq 5, Armed): passed.** Three auto-locks, each confirmed
 on the first cached verify read about 70 s after walking away; the range in miles and the widget
 Unlock flow look right. One pre-lock status read timed out (15 s) and the retry worked. The
@@ -293,9 +307,9 @@ cancel, widget Lock/Unlock…, start chime + lock sound, What's new. Dependabot 
 too (setup-java 6, Gradle wrapper 9.9.0, play-services-location 21.4.0,
 accompanist-permissions 0.37.3, turbine 1.2.1, mockk 1.14.12); CI green on the combined `main`.
 **v0.3.0 is released** (PR #25, tag on c62363b; signed with the same cert as 0.2.0) and holds
-everything below plus targetSdk 37 and Dependabot #15–#20. **v0.4.0 is prepared**
-(`release/0.4.0`: versionCode 4, changelog dated 2026-11-27) with the 2026-11-27 phone-test
-fixes (#26–#32; all confirmed on the Pixel); tag `v0.4.0` on `main` after the release PR merges.
+everything below plus targetSdk 37 and Dependabot #15–#20. **v0.4.0 is released**
+(PR #33, tag `v0.4.0`; versionCode 4) with the 2026-11-27 phone-test fixes (#26–#32; all
+confirmed on the Pixel).
 **The security-crypto
 replacement is merged** (PR #22, squash 857b1e3). **Car test 2026-11-26 (Pixel 11 Pro, in-place
 update from the 0.2.0 debug build): passed** — migration ran (`secure_v2` holds PIN + sign-in,
