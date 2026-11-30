@@ -60,6 +60,23 @@ class LockPolicyTest {
     }
 
     @Test
+    fun staleLockedSnapshotIsTooOldNotAlreadyLocked() {
+        // A day-old cached "Locked" must not pass for the car's state now.
+        assertSkipped(
+            "Vehicle status too old",
+            status(lock = LockState.LOCKED, timestamp = testNow - 24 * 60 * 60_000L),
+        )
+    }
+
+    @Test
+    fun isFreshOnlyWithinFiveMinutes() {
+        assertEquals(true, LockPolicy.isFresh(status(timestamp = testNow - 60_000L), testNow))
+        assertEquals(false, LockPolicy.isFresh(status(timestamp = testNow - 6 * 60_000L), testNow))
+        assertEquals(false, LockPolicy.isFresh(status(timestamp = 0L), testNow))
+        assertEquals(false, LockPolicy.isFresh(status(timestamp = testNow + 60_000L), testNow))
+    }
+
+    @Test
     fun skipsWhenEngineRunning() {
         assertSkipped("Engine running", status(engine = true))
     }

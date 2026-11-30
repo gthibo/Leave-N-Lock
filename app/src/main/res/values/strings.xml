@@ -233,7 +233,9 @@
     <string name="set_det_activity_sub">Confirm you switched from driving to walking.</string>
     <string name="set_det_geo_title">Geofence confirmation</string>
     <string name="set_det_geo_sub">Confirm you moved away from the parked spot.</string>
-    <string name="set_geo_radius">Geofence radius: %1$dm</string>
+    <string name="set_geo_radius">Geofence radius: %1$d ft</string>
+    <string name="set_geo_radius_hint">Phone GPS is usually accurate to about 15–50 ft, worse near buildings or in garages. Smaller than about 80 ft can mistake GPS drift for walking away.</string>
+    <string name="set_require_walkaway_no_signal">Turn on Activity or Geofence confirmation too. With both off, nothing can confirm you left, so auto-lock never locks.</string>
     <string name="set_grace">Grace period: %1$ds</string>
     <string name="sec_low_volt">Low 12V battery warning</string>
     <string name="set_low_volt_title">Warn on low 12V battery</string>
@@ -418,11 +420,11 @@
     <string name="help_detect_1_t">Bluetooth disconnect</string>
     <string name="help_detect_1_d">The primary trigger. When your phone leaves the car\'s Bluetooth range, an evaluation begins. Recommended: on.</string>
     <string name="help_detect_2_t">Activity confirmation</string>
-    <string name="help_detect_2_d">Requires your phone to detect a driving → walking change before locking. Reduces false triggers (e.g. a passing radio glitch). Needs the Activity permission.</string>
+    <string name="help_detect_2_d">Confirms your phone saw you switch from driving to walking. Reduces false triggers (e.g. a passing radio glitch). Needs the Activity permission. With Geofence confirmation also on, either one is enough.</string>
     <string name="help_detect_3_t">Geofence confirmation</string>
-    <string name="help_detect_3_d">Requires you to physically move away from where the car is parked before locking. Needs location permission.</string>
+    <string name="help_detect_3_d">Confirms you physically moved away from where the car is parked. Needs location set to \"Allow all the time\". With Activity confirmation also on, either one is enough.</string>
     <string name="help_detect_4_t">Geofence radius</string>
-    <string name="help_detect_4_d">How far (in metres) you must move from the parked spot before LEAVE/LOCK acts. Smaller = locks sooner; larger = fewer false triggers.</string>
+    <string name="help_detect_4_d">How far (50–250 ft) you must move from the parked spot before LEAVE/LOCK acts. Smaller = locks sooner; larger = fewer false triggers. Phone GPS is usually only accurate to about 15–50 ft (worse near buildings, under trees or in a parking garage), so a small radius can be crossed by GPS drift while you stand by the car. 80 ft is a good start.</string>
 
     <string name="help_sec_timing">Timing</string>
     <string name="help_timing_1_t">Grace period</string>

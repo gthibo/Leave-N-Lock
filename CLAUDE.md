@@ -99,7 +99,16 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
 ### 4a. "I left the car" detection
 1. **Primary trigger:** car Bluetooth `ACL_DISCONNECTED` (user picks the paired device).
 2. **Confirmation (optional):** Activity Recognition (→ walking) and/or geofence distance polling
-   during the confirm window. `requireWalkAwayConfirmation` makes them mandatory. The window is
+   during the confirm window. **Any one enabled signal confirms** (`LockStateMachine`); with none
+   enabled the disconnect alone moves on. `requireWalkAwayConfirmation` makes a signal mandatory;
+   with it on and both signals off, the run skips straight away with a WARN and a "not locked"
+   notice (it used to lock on Bluetooth alone). New-install defaults: `useActivityRecognition`,
+   `useGeofence`, `requireWalkAwayConfirmation` all true (existing installs keep their stored
+   values: `SettingsRepository.update` writes every key). Geofence radius is stored in metres,
+   shown in feet (`metersToDisplayFeet` / `feetToGeofenceMeters`, 50–250 ft in 10 ft steps) and
+   clamped to `GEOFENCE_MIN_M` 15..`GEOFENCE_MAX_M` 76 on read and write: phone GPS is usually
+   only good to 5–15 m, so a smaller radius can be "crossed" by drift. The poll stops after the
+   first "Moved beyond" (one log line). The window is
    `CONFIRM_TIMEOUT_MS` (20 s; afterwards Bluetooth alone moves on to the grace countdown) or,
    when confirmation is required, `REQUIRED_CONFIRM_TIMEOUT_MS` (90 s; afterwards the run is
    skipped). Activity Recognition often reports walking only after 30–60 s, so 20 s skipped real
@@ -115,13 +124,17 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
    left.". If the geofence is on but has no starting fix, a WARN says so. A skip for "no walk-away
    confirmation" calls `refreshStatusAfterSkip()`: one cached `status(forceRefresh = false)` read
    saved to `StatusCache` (best effort, silent on failure, never a live read), so Home / widget /
-   notification don't keep the previous run's lock state.
+   notification don't keep the previous run's lock state. It then posts a "Didn't confirm you
+   walked away · Not locked" departure notice (`postWalkAwaySkip`) unless that read shows a
+   fresh LOCKED.
 3. State flow: `IDLE → (ARMED) → CONFIRMING → GRACE → VERIFYING → (AWAITING_CONFIRM) → LOCKING →
    LOCKED / SKIPPED / NOT_LOCKED_OPEN / SENT_UNVERIFIED / ERROR`; reconnect or cancel → `ABORTED` (a car Bluetooth reconnect mid-run logs "Car Bluetooth reconnected —
    auto-lock cancelled." via `cancel(reason)`). When adding a
    `DetectionState`, also add it to `isTerminal()` in `AutoLockService`.
 4. `AutoLockController` owns the grace timer, the pre-lock status read (up to 3 tries, 15 s
-   each), `LockPolicy.decide`, the lock call with a retry window (exponential backoff), the
+   each; if the cached snapshot isn't `LockPolicy.isFresh` (≤ 5 min), one live
+   `status(forceRefresh = true)` read via `readLiveStatus`, 95 s cap, falling back to the stale
+   snapshot, which then skips as "Vehicle status too old"), `LockPolicy.decide`, the lock call with a retry window (exponential backoff), the
    post-lock verify, and the one-off departure / failure notifications (`failAndNotify`), so a
    give-up is never silent. When Hyundai reports the lock command done, the controller saves the
    LOCKED status to `StatusCache` as a command right away (the Home card updates like a manual
@@ -164,6 +177,8 @@ Host `https://api.telematics.hyundaiusa.com`. Verified against `hyundai_kia_conn
   refused (dry run, wrong PIN, no vehicle, session expired), and play no sound: sounds stay
   reserved for auto-lock.
 - `demoMode` swaps in `FakeBlueLinkClient`.
+- `LockPolicy.decide` checks report age **before** lock state: Hyundai's cached snapshot can be a
+  day old, and a stale LOCKED once skipped an unlocked car as "Already locked".
 - Always read status and run `LockPolicy.decide` before locking: skip if already locked, engine
   running, unknown/stale status, or (default on) a door/window open.
 - Tests never touch the real BlueLink API; use `FakeBlueLinkClient` or Ktor `MockEngine`.
@@ -507,3 +522,14 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   unchanged); Home's first item is a "Demo mode is on" banner (Open Settings) while `demoMode`
   is on; Demo runs log a line saying so. 3 new controller tests, 4 required-window tests moved
   to 90 s; 264 green, lint 0 errors.
+- 2026-11-30 — Same branch, after the first car test: both runs ended "Skipped: Already locked"
+  with the car unlocked. The debug app's `StatusCache` showed `car_reported_at` 2026-11-29 07:32
+  (27 h old, LOCKED): Hyundai's cached snapshot hadn't updated after driving, and `LockPolicy`
+  trusted LOCKED before the age check. Fix: age checks first, plus one live read when the
+  snapshot is stale. Also 7× "Moved beyond the geofence" (both signals on, waiting for walking).
+  With the user: any one signal confirms; new-install defaults AR + geofence + require on;
+  require with no signal skips (was: locked on BT alone) and warns in Settings; walk-away skips
+  post a "not locked" notice; radius in feet 50–250 ft (min 15 m for GPS error), documented in
+  Settings and Help. The fixture now sets `requireWalkAwayConfirmation = false` explicitly.
+  273 green. Note: `app/build` had a stuck Windows handle; tests ran with an init script that
+  sets `layout.buildDirectory` to `build-alt/` (untracked, not committed).
