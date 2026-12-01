@@ -311,14 +311,14 @@ status on their side; during it a run skipped "Not locked — vehicle status too
 intended), then Home Refresh with a stale status, the "Not locked — <reason>" text and notice,
 and the geofence at 250 ft all worked. **Next:** install 0.5.0 over the release app, turn
 auto-lock on there, and uninstall the debug app (only one app should run auto-lock) — done:
-the phone runs only the 0.5.0 release app. **#38 is merged** (Home's Recent activity shows one
-row per auto-lock run, plainer log messages; car-tested 2026-11-30, see 9).
-**Open PR:** `claude/onboarding-permissions` (welcome pages first, then one page per permission,
-privacy page + Help Privacy section, Home permission card, Settings asks in context; see 9). Built
-2026-11-28/29 and approved on the phone then, but only committed on 2026-11-30, after 0.5.0;
-`main` (0.5.0, then #38) merged in. Needs a phone test before merging: a fresh install (or
-cleared data) walks welcome → how → safety → privacy → the permission pages; Home's card with
-Nearby devices or Notifications off; Settings asking for Physical activity / location in context.
+the phone runs only the 0.5.0 release app. **v0.6.0 is prepared** (`claude/release-0.6.0`:
+versionCode 6, changelog dated 2026-11-30) with #38 (Home's Recent activity: one row per
+auto-lock run, plainer log messages; car-tested 2026-11-30) and #39 (welcome pages first, one
+page per permission, privacy page + Help Privacy section, Home permission card, Settings asks in
+context; phone-tested 2026-11-30 on a cleared debug install). Tag `v0.6.0` on `main` after the
+release PR merges. Both squash commits on `main` are titled "WIP: …" (no title was passed to the
+squash merge); left as is, since fixing them would mean force-pushing `main`. Pass the PR title
+when squash-merging (`gh pr merge N --squash --subject "<title> (#N)"`).
 **Car test 2026-11-06 (Pixel 11 Pro, Ioniq 5, Armed): passed.** Three auto-locks, each confirmed
 on the first cached verify read about 70 s after walking away; the range in miles and the widget
 Unlock flow look right. One pre-lock status read timed out (15 s) and the retry worked. The
@@ -637,3 +637,10 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   allowing neither means a required confirmation can't happen. Privacy text re-checked against
   0.5.0: the live status read (`refresh: true`, `ManualStatusRead`) still goes only to Hyundai's
   host, so no change. New `## [Unreleased]` CHANGELOG heading with the two entries.
+- 2026-11-30 — #39's phone test passed (fresh-install walk-through approved); merged after
+  `main` (#38) was merged into it (CHANGELOG / CLAUDE.md conflicts only).
+- 0.6.0 (2026-11-30) — Release of #38 (activity log grouped by run) and #39 (permissions in the
+  welcome flow, privacy page). Minor bump: first-launch flow and Home's activity list changed.
+  versionCode 5 → 6. `## [Unreleased]` rolled into `## [0.6.0]`; start a new `## [Unreleased]`
+  heading with the next user-facing change. Still ships `LegacySecureStoreReader` /
+  security-crypto.
