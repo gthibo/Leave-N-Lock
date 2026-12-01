@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.6.0] - 2026-11-30
 
 - **Recent activity shows one line per auto-lock.** Each auto-lock now takes one row on Home with
   its result ("Locked. Hyundai confirmed it.", "Not locked: a door is open.", …). Tap a row to see
@@ -213,6 +213,7 @@ Hyundai Ioniq 5 through Hyundai BlueLink (US) when you walk away.
   installed next to the original app.
 - **Tested on** an Ioniq 5 only. Other BlueLink-enabled US Hyundais may work.
 
+[0.6.0]: https://github.com/gthibo/Leave-N-Lock/releases/tag/v0.6.0
 [0.5.0]: https://github.com/gthibo/Leave-N-Lock/releases/tag/v0.5.0
 [0.4.0]: https://github.com/gthibo/Leave-N-Lock/releases/tag/v0.4.0
 [0.3.0]: https://github.com/gthibo/Leave-N-Lock/releases/tag/v0.3.0
