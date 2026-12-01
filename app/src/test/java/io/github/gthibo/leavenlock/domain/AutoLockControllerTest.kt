@@ -14,6 +14,7 @@ import io.github.gthibo.leavenlock.data.settings.AppSettings
 import io.github.gthibo.leavenlock.data.settings.RunMode
 import io.github.gthibo.leavenlock.data.settings.SettingsRepository
 import io.github.gthibo.leavenlock.data.status.StatusCache
+import io.github.gthibo.leavenlock.testutil.testActivityLog
 import io.github.gthibo.leavenlock.domain.detection.DetectionState
 import io.github.gthibo.leavenlock.service.AutoLockNotification
 import io.mockk.Runs
@@ -70,7 +71,7 @@ class AutoLockControllerTest {
         val repository = mockk<SettingsRepository>()
         val cache = mockk<StatusCache>(relaxed = true)
         val locationHelper = mockk<LocationHelper>(relaxed = true)
-        val log = ActivityLog()
+        val log = testActivityLog()
         val context = mockk<Context>(relaxed = true)
         val controller: AutoLockController
 

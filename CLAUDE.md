@@ -81,7 +81,7 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
   - `fake/` — `FakeBlueLinkClient` for demo mode and tests.
 - `domain/` — `detection/` (`DetectionState`, `DetectionEvent`, pure `LockStateMachine`),
   `usecase/LockPolicy` (pure `decide()`), `AutoLockController` (timers + side effects),
-  `ActivityLog` (each `LogEntry` has an optional `runId` + `outcome` flag), pure
+  `ActivityLog` (each `LogEntry` has an optional `runId` + `outcome` flag; kept on the phone through `ActivityLogStore` / `data/log/FileActivityLogStore`, newest 500), pure
   `activityItems()` (groups a run's lines into one `ActivityItem.Run` for Home), `RunTrigger`
   (what started a run; its message is the run's first line), `StatusSummary`, `ManualCommandLog` (pure `manualCommandLogLine`: the Activity-log
   line for Home's lock/unlock).
