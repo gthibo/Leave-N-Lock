@@ -198,7 +198,8 @@ Host `https://api.telematics.hyundaiusa.com`. Verified against `hyundai_kia_conn
   The widget's "Unlock…" (shown only when `StatusCache` says LOCKED) never unlocks itself: it
   launches `MainActivity.ACTION_CONFIRM_UNLOCK`, which only opens Home's unlock dialog; the
   unlock goes through `HomeViewModel.manualUnlock` (Armed mode, PIN, sign-in). Keep it that way.
-  Home's Lock/Unlock (`HomeViewModel.runManual`) log every outcome to `ActivityLog`, sent or
+  Home's Lock/Unlock (`HomeViewModel.runManual`; labels and enabled state from pure
+  `ui/home/manualButtons()`: Lock is never disabled by the status, Unlock is `DangerOutline`) log every outcome to `ActivityLog`, sent or
   refused (dry run, wrong PIN, no vehicle, session expired), and play no sound: sounds stay
   reserved for auto-lock.
 - `demoMode` swaps in `FakeBlueLinkClient`.
@@ -657,3 +658,20 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   prelude, and `activityItems()` makes it the first step of the next run (`Run.timestamp` is now
   a field: the run's own first step). The login's "Sign in requested for <email>" line → "Signing
   in to Hyundai…" (no email in the Activity log; see 5b). 4 new `ActivityItemsTest` tests.
+- 2026-12-01 — Steady Lock/Unlock pair (`claude/ui-refresh-design`; spec
+  `docs/superpowers/specs/2026-12-01-ui-refresh-design.md` 5.4, plan
+  `docs/superpowers/plans/2026-12-01-ui-refresh-1-lock-unlock.md`). Bug fixed: Home disabled Lock
+  ("Already locked") on any LOCKED status, however old, so a stale snapshot blocked a manual lock.
+  New pure `ui/home/manualButtons(lockState, statusAsOfEpochMs, now, inFlight)`
+  (`ManualButtonsTest`, 11 tests): fresh = `statusAsOfEpochMs` known, not in the future, ≤
+  `LockPolicy.MAX_STATUS_AGE_MS`; Lock = "Lock again" (Tonal) only for fresh LOCKED, else "Lock
+  now" (Primary), disabled only while an unlock runs (drawn Secondary); Unlock = new
+  `ButtonVariant.DangerOutline` "Unlock…", disabled only for fresh UNLOCKED. Home's `now` is a
+  `produceState` keyed on the status time and command (set at once, then every 30 s): with only
+  the 30 s tick, a just-saved status looked "from the future" and showed "Lock now". Disabled
+  Secondary buttons now keep a `line` hairline. Strings `action_already_locked/unlocked` →
+  `action_lock_again`, `action_unlock_ellipsis`. Checked on the API 37 emulator (Demo + Armed):
+  unknown, unlocked, locked, locking, unlocking, light and dark, font 1.15×.
+- 2026-12-01 — "Verify lock" description (`set_verify_lock_sub`) said verification sends one more
+  lock; it never sends another command (see 4a.4). Now "After locking, ask Hyundai until it
+  confirms the car is locked."

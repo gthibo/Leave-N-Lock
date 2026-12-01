@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LEAVE/LOCK · Activity screen mockup</title>
+<style>
+@font-face { font-family: "Exo 2"; src: url("../../../../design/android/res/font/exo2_variable.ttf"); font-weight: 100 900; }
+@font-face { font-family: "Instrument Sans"; src: url("../../../../design/android/res/font/instrument_sans_variable.ttf"); font-weight: 400 700; }
+@font-face { font-family: "IBM Plex Mono"; src: url("../../../../design/android/res/font/ibm_plex_mono_regular.ttf"); font-weight: 400; }
+@font-face { font-family: "IBM Plex Mono"; src: url("../../../../design/android/res/font/ibm_plex_mono_medium.ttf"); font-weight: 500; }
+
+:root {
+  --surface:#e6e8e5; --surface-raised:#fbfbfa; --line:#cfd4d5; --line-strong:#7a8286;
+  --ink:#23272a; --ink-muted:#565e62; --teal:#2e6e74; --tonal:#d3d8d9; --danger:#a33a2b;
+  --signal:#e39a2d; --shadow-float: 0 1px 0 rgba(35,39,42,0.06), 0 12px 32px rgba(35,39,42,0.08);
+  --fs: 1.15;
+}
+.dark {
+  --surface:#141719; --surface-raised:#23282c; --line:#353c41; --line-strong:#70787c;
+  --ink:#e6e9e8; --ink-muted:#a1a9ac; --teal:#6db2b6; --tonal:#3a4348; --danger:#f08a78;
+  --signal:#f0a640; --shadow-float: 0 1px 0 rgba(0,0,0,0.5), 0 12px 32px rgba(0,0,0,0.45);
+}
+* { box-sizing:border-box; margin:0; }
+body { background:#0b0d0e; color:#e6e9e8; font-family:"Instrument Sans", sans-serif; padding:32px 24px 64px; }
+header.page { max-width:1000px; margin:0 auto 24px; display:flex; gap:24px; align-items:end; justify-content:space-between; flex-wrap:wrap; }
+header.page h1 { font:500 24px/30px "Exo 2"; }
+header.page p { color:#a1a9ac; font-size:14px; line-height:20px; max-width:600px; margin-top:6px; }
+.controls { display:flex; gap:8px; }
+.controls button { font:500 13px/1 "IBM Plex Mono"; letter-spacing:.08em; text-transform:uppercase; padding:10px 12px; border-radius:4px; border:1px solid #70787c; background:transparent; color:#e6e9e8; cursor:pointer; }
+.controls button[aria-pressed="true"] { background:#6db2b6; color:#0e1416; border-color:#6db2b6; }
+.frames { max-width:1000px; margin:0 auto; display:grid; grid-template-columns:repeat(2, 412px); gap:40px; justify-content:center; }
+.frame-title { font:500 11px/16px "IBM Plex Mono"; letter-spacing:.12em; text-transform:uppercase; color:#a1a9ac; margin-bottom:4px; }
+.frame-note { font-size:13px; line-height:18px; color:#a1a9ac; margin-bottom:12px; min-height:36px; }
+
+.phone { width:412px; height:860px; overflow:hidden; background:var(--surface); color:var(--ink); border-radius:4px; outline:1px solid #2a3034; position:relative; }
+.phone .scroll { padding:0 16px 32px; }
+.phone.scrolled .scroll { transform:translateY(-560px); }
+
+/* 64dp top bar */
+.topbar { height:64px; display:flex; align-items:center; gap:4px; padding:0 4px; background:var(--surface); position:relative; z-index:2; }
+.topbar h2 { flex:1; font:500 calc(24px*var(--fs))/30px "Exo 2"; padding-left:4px; }
+.ib { width:48px; height:48px; display:grid; place-items:center; color:var(--ink); }
+.ib svg { width:24px; height:24px; }
+.tb-text { font:500 calc(16px*var(--fs))/22px "Instrument Sans"; padding:13px 8px; }
+
+.day { display:flex; justify-content:space-between; align-items:baseline; margin:24px 0 8px; }
+.day:first-child { margin-top:8px; }
+.eyebrow { font:500 calc(11px*var(--fs))/16px "IBM Plex Mono"; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-muted); }
+.sum { font:400 calc(13px*var(--fs))/18px "Instrument Sans"; color:var(--ink-muted); }
+
+.card { background:var(--surface-raised); border:1px solid var(--line); padding:0 16px;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); }
+.dot { width:6px; height:6px; flex:none; background:var(--line-strong); }
+.dot.ok { background:var(--teal); } .dot.warn { background:var(--signal); } .dot.err { background:var(--danger); }
+.dot.hollow { background:transparent; outline:1px solid var(--line-strong); outline-offset:-1px; }
+.row { display:flex; align-items:center; gap:12px; min-height:56px; padding:10px 0; border-top:1px solid var(--line); }
+.row:first-child { border-top:0; }
+.msg { flex:1; min-width:0; font:500 calc(16px*var(--fs))/calc(22px*var(--fs)) "Instrument Sans"; }
+.msg small { display:block; font:400 calc(13px*var(--fs))/calc(18px*var(--fs)) "Instrument Sans"; color:var(--ink-muted); margin-top:1px; }
+.row.quiet .msg { font-weight:400; color:var(--ink-muted); }
+.time { font:400 calc(13px*var(--fs))/calc(18px*var(--fs)) "Instrument Sans"; color:var(--ink-muted); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.chev { width:16px; height:16px; flex:none; color:var(--ink-muted); }
+.nochev { width:16px; flex:none; }
+.tag { font:500 calc(10px*var(--fs))/14px "IBM Plex Mono"; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-muted); border:1px solid var(--line-strong); border-radius:2px; padding:1px 5px; margin-left:6px; vertical-align:2px; }
+.end-note { font:400 calc(13px*var(--fs))/18px "Instrument Sans"; color:var(--ink-muted); text-align:center; margin-top:20px; }
+
+/* Overflow menu */
+.menu { position:absolute; top:52px; right:8px; z-index:3; width:220px; background:var(--surface-raised); border:1px solid var(--line); border-radius:4px; box-shadow:var(--shadow-float); padding:4px 0; }
+.menu div { min-height:48px; display:flex; align-items:center; padding:0 16px; font:400 calc(15px*var(--fs))/22px "Instrument Sans"; }
+.menu .danger { color:var(--danger); }
+</style>
+</head>
+<body>
+<header class="page">
+  <div>
+    <h1>Activity screen</h1>
+    <p>Opened from Home's "Full log" link and from Settings → Diagnostics. Each run is one row, as in frame 3 of the Home mockup, grouped by day. Today's rows are this morning's real log; the earlier days are made-up examples of other results.</p>
+  </div>
+  <div class="controls">
+    <button id="dark" aria-pressed="true">Dark</button>
+    <button id="light" aria-pressed="false">Light</button>
+    <button id="fs100" aria-pressed="false">Text 1.0×</button>
+    <button id="fs115" aria-pressed="true">Text 1.15× (yours)</button>
+  </div>
+</header>
+
+<div class="frames">
+  <section>
+    <div class="frame-title">1 · Opening the screen</div>
+    <p class="frame-note">Day headings with a one-line count. While you're at the car, the arrival waits at the top until auto-lock starts.</p>
+    <div class="phone dark" id="p1"></div>
+  </section>
+  <section>
+    <div class="frame-title">2 · Further down, menu open</div>
+    <p class="frame-note">Older days, warnings in amber, and a manual unlock tagged "App". Clear sits in the menu, away from Copy.</p>
+    <div class="phone dark scrolled" id="p2"></div>
+  </section>
+</div>
+
+<template id="screen">
+  <div class="topbar">
+    <span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M20 12H5M11 6l-6 6 6 6"/></svg></span>
+    <h2>Activity</h2>
+    <span class="tb-text">Copy</span>
+    <span class="ib"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="10.5" y="4" width="3" height="3"/><rect x="10.5" y="10.5" width="3" height="3"/><rect x="10.5" y="17" width="3" height="3"/></svg></span>
+  </div>
+  <div class="scroll">
+    <div class="day"><span class="eyebrow">Today</span><span class="sum">2 locked · 2 already locked · 2 cancelled</span></div>
+    <div class="card">
+      <div class="row quiet"><span class="dot hollow"></span><span class="msg">Arrived at the car<small>Auto-lock starts when you walk away</small></span><span class="time">10:02 AM</span><span class="nochev"></span></div>
+      <div class="row"><span class="dot ok"></span><span class="msg">Locked<small>Hyundai confirmed it</small></span><span class="time">9:36 AM</span>CHEV</div>
+      <div class="row"><span class="dot"></span><span class="msg">Already locked<small>Nothing to do</small></span><span class="time">9:32 AM</span>CHEV</div>
+      <div class="row"><span class="dot ok"></span><span class="msg">Locked<small>Hyundai confirmed it</small></span><span class="time">9:22 AM</span>CHEV</div>
+      <div class="row"><span class="dot"></span><span class="msg">Already locked<small>Nothing to do</small></span><span class="time">9:17 AM</span>CHEV</div>
+      <div class="row"><span class="dot"></span><span class="msg">Cancelled<small>Car Bluetooth reconnected</small></span><span class="time">9:16 AM</span>CHEV</div>
+      <div class="row"><span class="dot"></span><span class="msg">Cancelled<small>Car Bluetooth reconnected</small></span><span class="time">9:15 AM</span>CHEV</div>
+    </div>
+
+    <div class="day"><span class="eyebrow">Yesterday</span><span class="sum">1 locked · 1 not locked · 1 unconfirmed</span></div>
+    <div class="card">
+      <div class="row"><span class="dot ok"></span><span class="msg">Unlocked<span class="tag">App</span><small>From the app, with your PIN</small></span><span class="time">6:41 PM</span><span class="nochev"></span></div>
+      <div class="row"><span class="dot warn"></span><span class="msg">Not locked<small>A door is open</small></span><span class="time">6:12 PM</span>CHEV</div>
+      <div class="row"><span class="dot ok"></span><span class="msg">Locked<small>Hyundai confirmed it</small></span><span class="time">12:05 PM</span>CHEV</div>
+      <div class="row"><span class="dot warn"></span><span class="msg">Lock sent, not confirmed<small>Check the car</small></span><span class="time">8:47 AM</span>CHEV</div>
+    </div>
+
+    <div class="day"><span class="eyebrow">Sun, Nov 29</span><span class="sum">1 not locked</span></div>
+    <div class="card">
+      <div class="row"><span class="dot warn"></span><span class="msg">Not locked<small>Vehicle status too old</small></span><span class="time">7:58 AM</span>CHEV</div>
+    </div>
+    <p class="end-note">That's everything LEAVE/LOCK has kept.</p>
+  </div>
+</template>
+
+<script>
+const chev = '<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3l5 5-5 5"/></svg>';
+const html = document.getElementById('screen').innerHTML.replaceAll('CHEV', chev);
+document.getElementById('p1').innerHTML = html;
+document.getElementById('p2').innerHTML = html +
+  '<div class="menu"><div>Share…</div><div class="danger">Clear activity…</div></div>';
+const phones = document.querySelectorAll('.phone');
+const set = (id, on) => document.getElementById(id).setAttribute('aria-pressed', on);
+document.getElementById('dark').onclick = () => { phones.forEach(p => p.classList.add('dark')); set('dark', true); set('light', false); };
+document.getElementById('light').onclick = () => { phones.forEach(p => p.classList.remove('dark')); set('dark', false); set('light', true); };
+document.getElementById('fs100').onclick = () => { document.documentElement.style.setProperty('--fs', 1); set('fs100', true); set('fs115', false); };
+document.getElementById('fs115').onclick = () => { document.documentElement.style.setProperty('--fs', 1.15); set('fs100', false); set('fs115', true); };
+</script>
+</body>
+</html>

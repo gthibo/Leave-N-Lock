@@ -1,5 +1,6 @@
 package io.github.gthibo.leavenlock.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -272,12 +273,14 @@ fun PixelCluster(pattern: List<String>, modifier: Modifier = Modifier, cell: Dp 
 
 // ── Buttons ─────────────────────────────────────────────────────────
 
-enum class ButtonVariant { Primary, Tonal, Secondary, Ghost, Danger }
+enum class ButtonVariant { Primary, Tonal, Secondary, Ghost, Danger, DangerOutline }
 
 /**
  * Sentence-case action, 48dp tall, 4dp corners, no shadow. Primary once per screen; Tonal for
- * routine actions; Secondary outlined; Ghost text-only; Danger for risky actions on the real car.
- * Disabled buttons sit on surface-sunken; say why in the label ("Already locked").
+ * routine actions; Secondary outlined; Ghost text-only; Danger (filled) for the moment a risky
+ * action on the real car is confirmed; DangerOutline for a risky action that must not dominate
+ * the screen (Home's Unlock…). Disabled filled buttons sit on surface-sunken; disabled outlined
+ * ones keep a `line` hairline and stay transparent.
  */
 @Composable
 fun PgButton(
@@ -297,7 +300,10 @@ fun PgButton(
         ButtonVariant.Tonal -> c.tonal to c.ink
         ButtonVariant.Secondary, ButtonVariant.Ghost -> Color.Transparent to LocalContentColor.current
         ButtonVariant.Danger -> c.danger to c.onDanger
+        ButtonVariant.DangerOutline -> Color.Transparent to c.danger
     }
+    val outlined = variant == ButtonVariant.Secondary || variant == ButtonVariant.DangerOutline
+    val active = enabled || loading
     Button(
         onClick = onClick,
         modifier = modifier.heightIn(min = PorcelainSpace.touchTarget),
@@ -306,13 +312,16 @@ fun PgButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = container,
             contentColor = content,
-            disabledContainerColor = if (loading) container else c.surfaceSunken,
+            disabledContainerColor = if (loading || outlined) container else c.surfaceSunken,
             disabledContentColor = if (loading) content else c.inkMuted,
         ),
         elevation = null,
-        border = if (variant == ButtonVariant.Secondary && enabled) {
-            androidx.compose.foundation.BorderStroke(PorcelainSpace.hairline, c.lineStrong)
-        } else null,
+        border = when {
+            variant == ButtonVariant.Secondary && active -> BorderStroke(PorcelainSpace.hairline, c.lineStrong)
+            variant == ButtonVariant.DangerOutline && active -> BorderStroke(PorcelainSpace.hairline, c.danger)
+            outlined -> BorderStroke(PorcelainSpace.hairline, c.line)
+            else -> null
+        },
         contentPadding = PaddingValues(
             horizontal = if (variant == ButtonVariant.Ghost) PorcelainSpace.s3 else PorcelainSpace.s4,
         ),

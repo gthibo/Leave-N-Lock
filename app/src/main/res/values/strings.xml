@@ -104,9 +104,9 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_sign_in">Sign in</string>
     <string name="action_lock_now">Lock now</string>
-    <string name="action_already_locked">Already locked</string>
+    <string name="action_lock_again">Lock again</string>
     <string name="action_unlock_now">Unlock now</string>
-    <string name="action_already_unlocked">Already unlocked</string>
+    <string name="action_unlock_ellipsis">Unlock…</string>
     <!-- Home: shown on the pressed button while the command waits for the car (up to ~30 s). -->
     <string name="action_locking">Locking…</string>
     <string name="action_unlocking">Unlocking…</string>
@@ -243,7 +243,7 @@
     <string name="set_require_walkaway_title">Require walk-away confirmation</string>
     <string name="set_require_walkaway_sub">Only lock if activity or the geofence confirms you walked away; otherwise skip.</string>
     <string name="set_verify_lock_title">Verify lock</string>
-    <string name="set_verify_lock_sub">After locking, re-check and send one more lock if the car still shows unlocked.</string>
+    <string name="set_verify_lock_sub">After locking, ask Hyundai until it confirms the car is locked.</string>
     <string name="set_dont_lock_open_title">Don\'t lock if open</string>
     <string name="set_dont_lock_open_sub">Skip locking when a door or window is open and tell you why.</string>
     <string name="set_departure_title">Departure summary</string>

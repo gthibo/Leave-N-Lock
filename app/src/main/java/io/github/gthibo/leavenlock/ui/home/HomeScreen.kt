@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
 import io.github.gthibo.leavenlock.R
 import io.github.gthibo.leavenlock.data.bluelink.model.LockState
 import io.github.gthibo.leavenlock.data.settings.NotificationField
@@ -234,40 +236,64 @@ fun HomeScreen(
                             )
                         }
                         if (settings.isConfigured || settings.demoMode) {
-                            val alreadyLocked = vehicleStatus.status?.lockState == LockState.LOCKED
-                            val alreadyUnlocked = vehicleStatus.status?.lockState == LockState.UNLOCKED
-                            // While a command waits for the car, the pressed button shows progress
-                            // and the other one is unavailable, so a second command can't be sent.
-                            val locking = commandInFlight == ManualCommand.LOCK
-                            val unlocking = commandInFlight == ManualCommand.UNLOCK
-                            val busy = commandInFlight != null
+                            // Steady pair (UI refresh spec 5.4): both buttons always in place, Lock
+                            // never greyed out by an old status, Unlock outlined. `now` ticks so
+                            // "Lock again" turns back into "Lock now" once the status passes 5 min.
+                            // Re-keyed on the status time and the command, and set at once, so a
+                            // status saved a moment ago is never newer than `now` ("from the future").
+                            val now by produceState(
+                                System.currentTimeMillis(),
+                                vehicleStatus.statusAsOfEpochMs,
+                                commandInFlight,
+                            ) {
+                                value = System.currentTimeMillis()
+                                while (true) {
+                                    delay(BUTTON_FRESHNESS_TICK_MS)
+                                    value = System.currentTimeMillis()
+                                }
+                            }
+                            val buttons = manualButtons(
+                                lockState = vehicleStatus.status?.lockState,
+                                statusAsOfEpochMs = vehicleStatus.statusAsOfEpochMs,
+                                nowEpochMs = now,
+                                inFlight = commandInFlight,
+                            )
+                            val locking = buttons.lock == LockAction.LOCKING
+                            val unlocking = buttons.unlock == UnlockAction.UNLOCKING
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(PorcelainSpace.s2),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 PgButton(
-                                    text = when {
-                                        locking -> stringResource(R.string.action_locking)
-                                        alreadyLocked -> stringResource(R.string.action_already_locked)
-                                        else -> stringResource(R.string.action_lock_now)
+                                    text = when (buttons.lock) {
+                                        LockAction.LOCKING -> stringResource(R.string.action_locking)
+                                        LockAction.LOCK_AGAIN -> stringResource(R.string.action_lock_again)
+                                        LockAction.LOCK_NOW -> stringResource(R.string.action_lock_now)
                                     },
                                     onClick = { pendingCommand = true },
                                     modifier = Modifier.weight(1f),
+                                    // Disabled only while an unlock runs: a muted outline, never
+                                    // the near-black filled look.
+                                    variant = when {
+                                        !buttons.lockEnabled && !locking -> ButtonVariant.Secondary
+                                        buttons.lock == LockAction.LOCK_AGAIN -> ButtonVariant.Tonal
+                                        else -> ButtonVariant.Primary
+                                    },
                                     icon = R.drawable.ic_pg_lock,
-                                    enabled = !alreadyLocked && !busy,
+                                    enabled = buttons.lockEnabled,
                                     loading = locking,
                                 )
                                 PgButton(
-                                    text = when {
-                                        unlocking -> stringResource(R.string.action_unlocking)
-                                        alreadyUnlocked -> stringResource(R.string.action_already_unlocked)
-                                        else -> stringResource(R.string.action_unlock_now)
+                                    text = if (unlocking) {
+                                        stringResource(R.string.action_unlocking)
+                                    } else {
+                                        stringResource(R.string.action_unlock_ellipsis)
                                     },
                                     onClick = { pendingCommand = false },
                                     modifier = Modifier.weight(1f),
-                                    variant = ButtonVariant.Danger,
+                                    variant = ButtonVariant.DangerOutline,
                                     icon = R.drawable.ic_pg_unlock,
-                                    enabled = !alreadyUnlocked && !busy,
+                                    enabled = buttons.unlockEnabled,
                                     loading = unlocking,
                                 )
                             }
@@ -679,6 +705,9 @@ private fun ActivityLogCard(log: List<LogEntry>) {
         }
     }
 }
+
+/** How often Home re-checks whether the vehicle status is still fresh for the Lock button. */
+private const val BUTTON_FRESHNESS_TICK_MS = 30_000L
 
 /** How many runs / lines Home shows; Stats keeps the full log. */
 private const val HOME_ACTIVITY_ITEMS = 10
