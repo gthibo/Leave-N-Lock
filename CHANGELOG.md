@@ -6,6 +6,11 @@
   LEAVE/LOCK crashed as soon as it opened (Android 14 and later won't run its background watcher
   without that permission). Home now says "Paused" with "Allow Nearby devices to start
   watching.", and watching starts as soon as you allow it.
+- **Your email no longer shows in the API calls list on Stats.** When a call to Hyundai failed
+  with a network error, the list saved the error text, which could include the web address used
+  and so your email. That text was shown on Stats and included when you tapped Copy. Failed calls
+  now show only the kind of error, and any old entries holding an email or web address are cleaned
+  up the next time the app opens.
 - **"Verify lock" describes what it does.** Its description said it sends another lock if the car
   still shows unlocked. It never does: it only asks Hyundai until the lock is confirmed.
 - **Lock and Unlock on Home stay put.** Lock is never greyed out when the car's status might be

@@ -231,7 +231,11 @@ Host `https://api.telematics.hyundaiusa.com`. Verified against `hyundai_kia_conn
 - Login screen uses `FLAG_SECURE`. Ktor request logging stays off; never log credentials,
   PIN, tokens, VINs or auth headers. The Activity log (shown on Home, copied from Stats) never
   holds the account email either.
-- `ApiMetrics` records only operation name / duration / outcome.
+- `ApiMetrics` records only operation name / duration / outcome. `MeteredBlueLinkClient` records a
+  thrown exception by class name only (a Ktor error message holds the request URL, and
+  `/ac/v2/enrollment/details/{email}` puts the email in it). `ApiMetrics.record` drops any detail
+  with "@", "://", "url=" or "/ac/v2/" (`safeMetricsDetail`), and saved snapshots get the same
+  scrub on load.
 - No secrets in the repo (CI guard blocks keystores, `local.properties`, `.env`, etc.).
 
 ## 6. Conventions
@@ -695,3 +699,12 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   shows a notice instead. Emulator (API 37): app open, switch off/on, Simulate leaving, grant via
   the card (→ Watching, foreground type connectedDevice), revoke while running (sticky restart
   stops), reboot (boot receiver skips): no crash. 308 tests, lint 0 errors.
+- 2026-12-01 — Privacy fix in `MeteredBlueLinkClient`: thrown exceptions were saved to `ApiMetrics`
+  as `ApiCall.detail = t.message`; a Ktor error from `vehicles()` holds the request URL
+  (`/ac/v2/enrollment/details/{email}`), so the email reached DataStore, the Stats API calls list
+  and its Copy text. Now the class name only. New `safeMetricsDetail` / `ApiCall.scrubbed()` /
+  `MetricsSnapshot.scrubbed()` in `data/metrics/ApiMetrics.kt`: `record` drops details with "@",
+  "://", "url=" or "/ac/v2/", and the saved snapshot is scrubbed once on load (re-saved if
+  changed). Failure reasons from `UsBlueLinkClient` are fixed text, so they're kept. Tests:
+  `MeteredBlueLinkClientTest` (exception tests expect class names; new email/`url=` test),
+  new `ApiMetricsScrubTest` (4 tests).
