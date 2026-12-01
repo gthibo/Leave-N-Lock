@@ -148,7 +148,11 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
    Receivers don't log the trigger: they pass a `RunTrigger` to `AutoLockService.start` (intent
    extra) and the controller logs its message first. Home shows one row per run (outcome as
    headline, tap for steps, 10 items); Stats keeps the flat log and Copy. A new end of a run must
-   be an outcome line, or Home shows the run's latest step instead.
+   be an outcome line, or Home shows the run's latest step instead. A line outside any run that
+   leads into the next one passes `prelude = true` (today only the Bluetooth receiver's "Arrived
+   at the car — geofence armed."): `activityItems()` puts it first in the steps of the next run
+   that starts at or after it, and leaves it a row of its own until that run exists. The run's
+   time and place on Home stay its own first step's.
 4. `AutoLockController` owns the grace timer, the pre-lock status read (up to 3 tries, 15 s
    each; if the cached snapshot isn't `LockPolicy.isFresh` (≤ 5 min), one live
    `status(forceRefresh = true)` read via `readLiveStatus`, 95 s cap, falling back to the stale
@@ -222,7 +226,8 @@ Host `https://api.telematics.hyundaiusa.com`. Verified against `hyundai_kia_conn
 - Network: `network_security_config.xml` forbids cleartext, trusts system CAs only. An OkHttp
   `CertPins` pinner is wired but empty (no-op) until real SPKI pins are supplied.
 - Login screen uses `FLAG_SECURE`. Ktor request logging stays off; never log credentials,
-  PIN, tokens, VINs or auth headers.
+  PIN, tokens, VINs or auth headers. The Activity log (shown on Home, copied from Stats) never
+  holds the account email either.
 - `ApiMetrics` records only operation name / duration / outcome.
 - No secrets in the repo (CI guard blocks keystores, `local.properties`, `.env`, etc.).
 
@@ -315,8 +320,10 @@ the phone runs only the 0.5.0 release app. **v0.6.0 is prepared** (`claude/relea
 versionCode 6, changelog dated 2026-11-30) with #38 (Home's Recent activity: one row per
 auto-lock run, plainer log messages; car-tested 2026-11-30) and #39 (welcome pages first, one
 page per permission, privacy page + Help Privacy section, Home permission card, Settings asks in
-context; phone-tested 2026-11-30 on a cleared debug install). Tag `v0.6.0` on `main` after the
-release PR merges. Both squash commits on `main` are titled "WIP: …" (no title was passed to the
+context; phone-tested 2026-11-30 on a cleared debug install). **v0.6.0 is released** (PR #40, tag on 6f57dd3, signed with the same
+cert) and installed on the Pixel over 0.5.0; the debug app is uninstalled. **Open PR:**
+`claude/activity-arrival-signin` (arrival line folded into the next run; no email in the
+sign-in log line; see 9). Both squash commits on `main` are titled "WIP: …" (no title was passed to the
 squash merge); left as is, since fixing them would mean force-pushing `main`. Pass the PR title
 when squash-merging (`gh pr merge N --squash --subject "<title> (#N)"`).
 **Car test 2026-11-06 (Pixel 11 Pro, Ioniq 5, Armed): passed.** Three auto-locks, each confirmed
@@ -644,3 +651,9 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   versionCode 5 → 6. `## [Unreleased]` rolled into `## [0.6.0]`; start a new `## [Unreleased]`
   heading with the next user-facing change. Still ships `LegacySecureStoreReader` /
   security-crypto.
+- 2026-11-30 — Arrival prelude and sign-in line (`claude/activity-arrival-signin`): after the
+  #38 car test, "Arrived at the car — geofence armed." took 3 of Home's 7 rows. New
+  `LogEntry.prelude` / `ActivityLog.add(prelude = …)`; the Bluetooth receiver logs arrival as a
+  prelude, and `activityItems()` makes it the first step of the next run (`Run.timestamp` is now
+  a field: the run's own first step). The login's "Sign in requested for <email>" line → "Signing
+  in to Hyundai…" (no email in the Activity log; see 5b). 4 new `ActivityItemsTest` tests.

@@ -7,8 +7,16 @@ import org.junit.Test
 
 class ActivityItemsTest {
 
-    private fun e(t: Long, msg: String, run: Long? = null, outcome: Boolean = false, level: LogLevel = LogLevel.INFO) =
-        LogEntry(t, level, msg, run, outcome)
+    private fun e(
+        t: Long,
+        msg: String,
+        run: Long? = null,
+        outcome: Boolean = false,
+        level: LogLevel = LogLevel.INFO,
+        prelude: Boolean = false,
+    ) = LogEntry(t, level, msg, run, outcome, prelude)
+
+    private val arrived = "Arrived at the car — geofence armed."
 
     @Test
     fun emptyLogHasNoItems() {
@@ -92,5 +100,71 @@ class ActivityItemsTest {
         val run = activityItems(log).single() as ActivityItem.Run
 
         assertEquals(listOf("first", "second", "third"), run.steps.map { it.message })
+    }
+
+    @Test
+    fun arrivalBecomesTheFirstStepOfTheNextRun() {
+        val log = listOf(
+            e(40, "Locked. Hyundai confirmed it.", run = 2, outcome = true),
+            e(30, "Car Bluetooth disconnected.", run = 2),
+            e(10, arrived, prelude = true),
+        )
+
+        val items = activityItems(log)
+
+        val run = items.single() as ActivityItem.Run
+        assertEquals(listOf(arrived, "Car Bluetooth disconnected.", "Locked. Hyundai confirmed it."), run.steps.map { it.message })
+        // Placed and timed by the run itself, not by the arrival.
+        assertEquals(30L, run.timestamp)
+    }
+
+    @Test
+    fun eachArrivalFoldsIntoTheRunAfterItNotTheOneBefore() {
+        // Arrive, leave, come back (reconnect cancels and re-arms), leave again.
+        val log = listOf(
+            e(60, "Locked. Hyundai confirmed it.", run = 2, outcome = true),
+            e(50, "Car Bluetooth disconnected.", run = 2),
+            e(41, arrived, prelude = true),
+            e(40, "Car Bluetooth reconnected — auto-lock cancelled.", run = 1, outcome = true),
+            e(20, "Car Bluetooth disconnected.", run = 1),
+            e(10, arrived, prelude = true),
+        )
+
+        val items = activityItems(log)
+
+        assertEquals(2, items.size)
+        val (newer, older) = items.map { it as ActivityItem.Run }
+        assertEquals(arrived, newer.steps.first().message)
+        assertEquals(41L, newer.steps.first().timestamp)
+        assertEquals(arrived, older.steps.first().message)
+        assertEquals(10L, older.steps.first().timestamp)
+    }
+
+    @Test
+    fun arrivalWithNoRunAfterItStaysALineOfItsOwn() {
+        val log = listOf(
+            e(50, arrived, prelude = true),
+            e(40, "Locked. Hyundai confirmed it.", run = 1, outcome = true),
+            e(20, "Car Bluetooth disconnected.", run = 1),
+        )
+
+        val items = activityItems(log)
+
+        assertEquals(2, items.size)
+        assertEquals(arrived, (items[0] as ActivityItem.Single).entry.message)
+        assertEquals(2, (items[1] as ActivityItem.Run).steps.size)
+    }
+
+    @Test
+    fun ordinaryLinesNeverFoldIntoARun() {
+        val log = listOf(
+            e(30, "Car Bluetooth disconnected.", run = 1),
+            e(10, "Signed out."),
+        )
+
+        val items = activityItems(log)
+
+        assertEquals(2, items.size)
+        assertEquals(1, (items[0] as ActivityItem.Run).steps.size)
     }
 }

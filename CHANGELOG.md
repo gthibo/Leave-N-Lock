@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+- **Arriving at the car is part of the auto-lock that follows.** "Arrived at the car — geofence
+  armed." used to take its own row in Recent activity before every auto-lock. It's now the first
+  step of the next auto-lock's row (tap the row to see it).
+- **Your email no longer shows in the activity log.** Signing in used to log "Sign in requested
+  for" followed by your email address, which then showed on Home and in copied logs. It now
+  reads "Signing in to Hyundai…".
+
 ## [0.6.0] - 2026-11-30
 
 - **Recent activity shows one line per auto-lock.** Each auto-lock now takes one row on Home with
