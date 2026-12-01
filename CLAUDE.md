@@ -72,6 +72,7 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
   with no report time, keeps the command's lock/door state (`CachedStatus.after`). The cache holds
   one vehicle; `clear()` on vehicle switch.
 - `data/metrics/` — `ApiMetrics` (persisted telemetry: op name, duration, outcome only).
+- `data/log/` — `FileActivityLogStore` (the Activity log saved as `files/activity_log.json`, temp-file-then-rename, newest 500; implements `domain/ActivityLogStore`).
 - `data/backup/` — `BackupManager` (non-secret settings export/restore).
 - `data/sound/` — `EvChime` (pure synth; source of `res/raw/chime_lock.wav` / `chime_start.wav`,
   `EvChimeTest` checks and regenerates them), `Wav`, `LockSound` (sound URIs + in-app previews).
@@ -81,7 +82,7 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
   - `fake/` — `FakeBlueLinkClient` for demo mode and tests.
 - `domain/` — `detection/` (`DetectionState`, `DetectionEvent`, pure `LockStateMachine`),
   `usecase/LockPolicy` (pure `decide()`), `AutoLockController` (timers + side effects),
-  `ActivityLog` (each `LogEntry` has an optional `runId` + `outcome` flag), pure
+  `ActivityLog` (each `LogEntry` has an optional `runId` + `outcome` flag; kept on the phone through `ActivityLogStore` / `data/log/FileActivityLogStore`, newest 500), pure
   `activityItems()` (groups a run's lines into one `ActivityItem.Run` for Home), `RunTrigger`
   (what started a run; its message is the run's first line), `StatusSummary`, `ManualCommandLog` (pure `manualCommandLogLine`: the Activity-log
   line for Home's lock/unlock).
@@ -93,7 +94,9 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
 - `receiver/` — Bluetooth (primary trigger), boot, geofence, activity-transition receivers.
 - `tile/`, `widget/` (`AutoLockWidget`, pure `widgetActionFor` → `WidgetAction`),
   `work/StatusRefreshWorker`, `di/AppModule`.
-- `ui/` — Compose: `home/`, `settings/`, `login/`, `stats/`, `help/`, `about/`, `onboarding/`,
+- `ui/` — Compose: `home/`, `activity/` (`ActivityPresentation` pure `rowText`/`dayGroups`, `ActivityRow`
+  `ActivityItemRow`, `ActivityScreen` + `ActivityViewModel`: the full log by day with Copy / Share /
+  Clear), `settings/`, `login/`, `stats/`, `help/`, `about/`, `onboarding/`,
   `permissions/` (`AppPermission`: the runtime permissions in welcome-page order with reason and
   need strings, `applicable(sdk)`; `openAppInfo`; `MissingPermissionsCard` +
   `rememberMissingPermissions` for Home. No gate in front of the app: `PermissionGate` is gone),
@@ -148,8 +151,9 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
    run passes `outcome = true` (every `fail()`, skip incl. each `NOT_LOCKED` reason, cancel, dry
    run, locked, unverified).
    Receivers don't log the trigger: they pass a `RunTrigger` to `AutoLockService.start` (intent
-   extra) and the controller logs its message first. Home shows one row per run (outcome as
-   headline, tap for steps, 10 items); Stats keeps the flat log and Copy. A new end of a run must
+   extra) and the controller logs its message first. Home shows 5 compact rows with short results
+   (headline/detail from `LogEntry`); "Full log" opens the Activity screen (day groups, Copy, Share,
+   Clear). Tap a row for its steps. Stats still has its flat log and Copy until part 3. A new end of a run must
    be an outcome line, or Home shows the run's latest step instead. A line outside any run that
    leads into the next one passes `prelude = true` (today only the Bluetooth receiver's "Arrived
    at the car — geofence armed."): `activityItems()` puts it first in the steps of the next run
@@ -229,8 +233,11 @@ Host `https://api.telematics.hyundaiusa.com`. Verified against `hyundai_kia_conn
 - Network: `network_security_config.xml` forbids cleartext, trusts system CAs only. An OkHttp
   `CertPins` pinner is wired but empty (no-op) until real SPKI pins are supplied.
 - Login screen uses `FLAG_SECURE`. Ktor request logging stays off; never log credentials,
-  PIN, tokens, VINs or auth headers. The Activity log (shown on Home, copied from Stats) never
+  PIN, tokens, VINs or auth headers. The Activity log (shown on Home and the Activity screen, copied or shared from the Activity screen (and still from Stats)) never
   holds the account email either.
+  The log is saved in `files/activity_log.json` (newest 500, `FileActivityLogStore`), excluded from
+  backup and device transfer like everything else. Error lines log exception class names only,
+  so no URL or email reaches it.
 - `ApiMetrics` records only operation name / duration / outcome. `MeteredBlueLinkClient` records a
   thrown exception by class name only (a Ktor error message holds the request URL, and
   `/ac/v2/enrollment/details/{email}` puts the email in it). `ApiMetrics.record` drops any detail
@@ -686,6 +693,21 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
 - 2026-12-01 — "Verify lock" description (`set_verify_lock_sub`) said verification sends one more
   lock; it never sends another command (see 4a.4). Now "After locking, ask Hyundai until it
   confirms the car is locked."
+- 2026-12-01 — UI refresh part 2, Activity (`claude/ui-refresh-2-activity`; spec
+  `docs/superpowers/specs/2026-12-01-ui-refresh-design.md` 5.3). New: `ActivityLogStore` /
+  `data/log/FileActivityLogStore` (the log survives restarts; `MAX` 500 entries, newest kept),
+  `LogEntry.headline` / `detail` / `manual`, `ui/activity/` (`ActivityPresentation`:
+  `rowText`, `dayGroups`, `DayGroup`, `ActivityWhen`; `ActivityRow`: `ActivityItemRow`;
+  `ActivityScreen` + `ActivityViewModel`; route `Routes.ACTIVITY`). Uses the existing `activityItems()` (from #38). Home shows 5 compact rows;
+  "Full log" opens Activity. Run outcomes carry a headline and detail; skips that leave the car unlocked (other than "Already
+  locked"), the no-walk-away line and the confirm-lock timeout moved from INFO to WARN. Privacy fix
+  in `SettingsViewModel` / `AutoLockController`: exception messages (a network error holds the
+  request URL, so the email) no longer reach the saved log, class names only.
+  Stats keeps its flat log until part 3. Checked on the API 37 emulator (Demo + Armed): Home 5 rows
+  with APP tag, Activity day group with counts, row expands to steps, Copy toast, Share chooser
+  carries the export text, Clear asks then empties (and deletes the file), force-stop and reopen
+  keeps the rows, `files/activity_log.json` holds no email, PIN or VIN, light and dark, font 1.15.
+  Tests and lint green.
 - 2026-12-01 — Crash with Nearby devices off (`claude/fix-startforeground-bt-permission`): with
   auto-lock on and `BLUETOOTH_CONNECT` not granted, opening the app (Home's START_WATCH), the
   switch, the tile, boot, the receivers or "Simulate leaving" called `startForegroundService`, and

@@ -68,8 +68,17 @@ class AutoLockController @Inject constructor(
     @Volatile private var runId: Long? = null
 
     /** A step of the current run. [outcome] marks the line that says how the run ended. */
-    private fun note(level: LogLevel, message: String, outcome: Boolean = false, id: Long? = runId) =
-        log.add(level, message, runId = id, outcome = outcome)
+    private fun note(
+        level: LogLevel,
+        message: String,
+        outcome: Boolean = false,
+        id: Long? = runId,
+        headline: String? = null,
+        detail: String? = null,
+    ) = log.add(level, message, runId = id, outcome = outcome, headline = headline, detail = detail)
+
+    /** A reason as a short detail: first letter capitalised, no trailing period. */
+    private fun asDetail(reason: String) = reason.trimEnd('.').replaceFirstChar { it.uppercase() }
 
     /** Bluetooth, geofence or manual trigger: begin an evaluation. */
     fun onTriggerFired(trigger: RunTrigger = RunTrigger.MANUAL) {
@@ -108,7 +117,10 @@ class AutoLockController @Inject constructor(
         // Car Bluetooth reconnected (or the user cancelled): this wasn't a parking spot.
         parkedJob?.cancel()
         if (wasRunning && reason != null) {
-            note(LogLevel.INFO, "$reason — auto-lock cancelled.", outcome = true, id = id)
+            note(
+                LogLevel.INFO, "$reason — auto-lock cancelled.", outcome = true, id = id,
+                headline = "Cancelled", detail = reason,
+            )
         }
         machine?.let { advance(it.next(_state.value.detection, DetectionEvent.UserCancelled)) }
         _state.value = _state.value.copy(detection = DetectionState.ABORTED, graceRemaining = 0)
@@ -159,7 +171,10 @@ class AutoLockController @Inject constructor(
         note(LogLevel.INFO, trigger.message)
         val settings = settingsRepo.settings.first()
         if (settings.vehicleId == null) {
-            note(LogLevel.WARN, "No car selected, so nothing was locked. Pick one in Settings.", outcome = true)
+            note(
+                LogLevel.WARN, "No car selected, so nothing was locked. Pick one in Settings.", outcome = true,
+                headline = "Not locked", detail = "No car selected",
+            )
             return
         }
         // Demo mode reads and "locks" a fake car; say so, or the log reads like a real run.
@@ -173,7 +188,10 @@ class AutoLockController @Inject constructor(
         }
         if (!settings.isWithinSchedule(nowMinutes)) {
             notLocked("outside active hours")
-            note(LogLevel.INFO, "Outside active hours — not locking.", outcome = true)
+            note(
+                LogLevel.INFO, "Outside active hours — not locking.", outcome = true,
+                headline = "Not locked", detail = "Outside active hours",
+            )
             return
         }
         // Optionally remember where the car parked. Runs beside the evaluation: it can wait up to
@@ -191,6 +209,8 @@ class AutoLockController @Inject constructor(
                 "\"Require walk-away confirmation\" is on, but walking detection and the geofence are " +
                     "both off, so nothing can confirm you left — not locking. Turn one on in Settings.",
                 outcome = true,
+                headline = "Not locked",
+                detail = "Nothing can confirm you left",
             )
             postWalkAwaySkip(settings, refreshStatusAfterSkip(settings))
             return
@@ -222,7 +242,10 @@ class AutoLockController @Inject constructor(
                 // lock on the Bluetooth signal alone — skip. Otherwise proceed on BT.
                 if (settings.requireWalkAwayConfirmation && !walkAwayConfirmed) {
                     notLocked("didn't confirm you walked away")
-                    note(LogLevel.INFO, "No walk-away confirmation within the window — not locking.", outcome = true)
+                    note(
+                        LogLevel.WARN, "No walk-away confirmation within the window — not locking.", outcome = true,
+                        headline = "Not locked", detail = "Didn't confirm you walked away",
+                    )
                     val now = refreshStatusAfterSkip(settings)
                     // Require-confirmation can leave the car unlocked on purpose; never silently.
                     val freshlyLocked = now != null && LockPolicy.isFresh(now, clock()) &&
@@ -247,7 +270,7 @@ class AutoLockController @Inject constructor(
             delay(250)
         }
         if (_state.value.detection == DetectionState.ABORTED) {
-            note(LogLevel.INFO, "Auto-lock cancelled.", outcome = true)
+            note(LogLevel.INFO, "Auto-lock cancelled.", outcome = true, headline = "Cancelled")
             return
         }
 
@@ -265,7 +288,7 @@ class AutoLockController @Inject constructor(
         // Verify current lock state before acting.
         val client = provider.client(settings)
         if (!settings.demoMode && !client.ensureFreshSession()) {
-            failAndNotify("Session expired — please sign in again.", NOTICE_SIGNED_OUT)
+            failAndNotify("Session expired — please sign in again.", NOTICE_SIGNED_OUT, "Session expired")
             return
         }
         // Read the CACHED status (carstatus/latest) — never wake the car for the pre-lock check.
@@ -298,7 +321,14 @@ class AutoLockController @Inject constructor(
                         _state.value = _state.value.copy(detection = DetectionState.NOT_LOCKED_OPEN, graceRemaining = 0)
                     else -> notLocked(decision.reason.replaceFirstChar { it.lowercase() })
                 }
-                note(LogLevel.INFO, skipLogLine(decision.reason), outcome = true)
+                val alreadyLocked = decision.reason == "Already locked"
+                note(
+                    if (alreadyLocked) LogLevel.INFO else LogLevel.WARN,
+                    skipLogLine(decision.reason),
+                    outcome = true,
+                    headline = if (alreadyLocked) "Already locked" else "Not locked",
+                    detail = if (alreadyLocked) "Nothing to do" else asDetail(decision.reason),
+                )
                 maybePostDeparture(settings, status, locked = false, skipReason = decision.reason)
             }
             LockDecision.Lock -> {
@@ -310,7 +340,10 @@ class AutoLockController @Inject constructor(
                     while (!skipGrace && clock() < deadline) delay(250)
                     if (!skipGrace) {
                         _state.value = _state.value.copy(detection = DetectionState.ABORTED, graceRemaining = 0)
-                        note(LogLevel.INFO, "Lock not confirmed in time — aborted.", outcome = true)
+                        note(
+                            LogLevel.WARN, "Lock not confirmed in time — aborted.", outcome = true,
+                            headline = "Cancelled", detail = "Lock not confirmed in time",
+                        )
                         return
                     }
                     note(LogLevel.SUCCESS, "Lock confirmed.")
@@ -322,7 +355,10 @@ class AutoLockController @Inject constructor(
             throw c
         } catch (t: Throwable) {
             android.util.Log.w("AutoLockController", "evaluation failed", t)
-            failAndNotify("LEAVE/LOCK hit an error: ${t.message ?: t.javaClass.simpleName}", NOTICE_ERROR, saidNotLocked = false)
+            failAndNotify(
+                "LEAVE/LOCK hit an error (${t.javaClass.simpleName})", NOTICE_ERROR,
+                "Unexpected error", saidNotLocked = false,
+            )
         } finally {
             if (runId == id) runId = null
         }
@@ -413,7 +449,7 @@ class AutoLockController @Inject constructor(
         } catch (c: kotlinx.coroutines.CancellationException) {
             throw c
         } catch (e: Exception) {
-            note(LogLevel.WARN, "Couldn't get a live status: ${e.message ?: e.javaClass.simpleName}.")
+            note(LogLevel.WARN, "Couldn't get a live status (${e.javaClass.simpleName}).")
             cached
         }
     }
@@ -431,6 +467,8 @@ class AutoLockController @Inject constructor(
         client: io.github.gthibo.leavenlock.data.bluelink.BlueLinkClient,
         vehicleId: String,
     ): io.github.gthibo.leavenlock.data.bluelink.model.VehicleStatus? {
+        // Exception class names only: a network error message carries the request URL, and
+        // vehicles() puts the account email in it. The Activity log is saved on the phone.
         var lastError = "unknown error"
         for (attempt in 1..STATUS_READ_ATTEMPTS) {
             try {
@@ -442,7 +480,7 @@ class AutoLockController @Inject constructor(
             } catch (c: kotlinx.coroutines.CancellationException) {
                 throw c
             } catch (e: Exception) {
-                lastError = e.message ?: e.javaClass.simpleName
+                lastError = e.javaClass.simpleName
             }
             if (attempt < STATUS_READ_ATTEMPTS) {
                 val pauseMs = 2_000L * attempt
@@ -454,7 +492,9 @@ class AutoLockController @Inject constructor(
                 delay(pauseMs)
             }
         }
-        failAndNotify("Could not read vehicle status: $lastError", NOTICE_NO_STATUS)
+        failAndNotify(
+            "Could not read vehicle status: $lastError", NOTICE_NO_STATUS, "Couldn't read the car's status",
+        )
         return null
     }
     private suspend fun commandStillAllowed(
@@ -490,7 +530,10 @@ class AutoLockController @Inject constructor(
             detection = DetectionState.ABORTED,
             graceRemaining = 0,
         )
-        note(LogLevel.WARN, "Lock cancelled: $reason.", outcome = true)
+        note(
+            LogLevel.WARN, "Lock cancelled: $reason.", outcome = true,
+            headline = "Cancelled", detail = asDetail(reason),
+        )
         return false
     }
     private suspend fun performLock(
@@ -500,7 +543,10 @@ class AutoLockController @Inject constructor(
     ) {
         _state.value = _state.value.copy(detection = DetectionState.LOCKING)
         if (settings.runMode == RunMode.DRY_RUN) {
-            note(LogLevel.INFO, "Dry run: would have locked now. Nothing sent.", outcome = true)
+            note(
+                LogLevel.INFO, "Dry run: would have locked now. Nothing sent.", outcome = true,
+                headline = "Dry run", detail = "Would have locked",
+            )
             notLocked("Dry run, no lock sent")
             return
         }
@@ -540,6 +586,8 @@ class AutoLockController @Inject constructor(
                             LogLevel.WARN,
                             "Lock sent. Not checked (lock check is off in Settings).",
                             outcome = true,
+                            headline = "Lock sent",
+                            detail = "Not checked: lock check is off",
                         )
                         return
                     }
@@ -553,6 +601,8 @@ class AutoLockController @Inject constructor(
                             LogLevel.WARN,
                             "Lock sent, but Hyundai hasn't confirmed it. Check the car.",
                             outcome = true,
+                            headline = "Lock sent, not confirmed",
+                            detail = "Check the car",
                         )
                         maybePostDeparture(settings, status, locked = false, notConfirmed = true)
                         return
@@ -561,19 +611,22 @@ class AutoLockController @Inject constructor(
                     if (!commandStillAllowed(settings)) return
 
                     onLocked(settings, status)
-                    note(LogLevel.SUCCESS, "Locked. Hyundai confirmed it.", outcome = true)
+                    note(
+                        LogLevel.SUCCESS, "Locked. Hyundai confirmed it.", outcome = true,
+                        headline = "Locked", detail = "Hyundai confirmed it",
+                    )
                     maybePostDeparture(settings, status, locked = true)
                     return
                 }
                 CommandResult.NotAuthenticated -> {
-                    failAndNotify("Not signed in — please log in again.", NOTICE_SIGNED_OUT)
+                    failAndNotify("Not signed in — please log in again.", NOTICE_SIGNED_OUT, "Not signed in")
                     return
                 }
                 CommandResult.RateLimited, is CommandResult.Failure -> {
                     val reason = (result as? CommandResult.Failure)?.reason ?: "rate-limited"
                     val retriable = clock() < deadline
                     if (!retriable) {
-                        fail("Lock failed: $reason")
+                        fail("Lock failed: $reason", asDetail(reason))
                         maybePostDeparture(settings, status, locked = false, skipReason = reason)
                         return
                     }
@@ -706,8 +759,13 @@ class AutoLockController @Inject constructor(
      * [fail] plus a one-off "LEAVE/LOCK" summary notification, so giving up is never silent.
      * Gated by the departure-summary setting; a notification problem never breaks the flow.
      */
-    private suspend fun failAndNotify(message: String, notice: String, saidNotLocked: Boolean = true) {
-        fail(message)
+    private suspend fun failAndNotify(
+        message: String,
+        notice: String,
+        detail: String,
+        saidNotLocked: Boolean = true,
+    ) {
+        fail(message, detail)
         try {
             if (!settingsRepo.settings.first().departureSummary) return
             val ctx = appContext
@@ -726,8 +784,8 @@ class AutoLockController @Inject constructor(
         }
     }
 
-    private fun fail(message: String) {
-        note(LogLevel.ERROR, message, outcome = true)
+    private fun fail(message: String, detail: String) {
+        note(LogLevel.ERROR, message, outcome = true, headline = "Lock failed", detail = detail)
         _state.value = _state.value.copy(detection = DetectionState.ERROR, graceRemaining = 0)
     }
 

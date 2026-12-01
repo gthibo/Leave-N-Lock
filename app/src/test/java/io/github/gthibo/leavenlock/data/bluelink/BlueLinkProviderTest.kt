@@ -4,7 +4,7 @@ import io.github.gthibo.leavenlock.data.bluelink.fake.FakeBlueLinkClient
 import io.github.gthibo.leavenlock.data.metrics.ApiMetrics
 import io.github.gthibo.leavenlock.data.secure.SecureStore
 import io.github.gthibo.leavenlock.data.settings.AppSettings
-import io.github.gthibo.leavenlock.domain.ActivityLog
+import io.github.gthibo.leavenlock.testutil.testActivityLog
 import io.ktor.client.HttpClient
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -28,7 +28,7 @@ class BlueLinkProviderTest {
         secureStore = mockk<SecureStore>(relaxed = true),
         fakeClient = fake,
         metrics = mockk<ApiMetrics>(relaxed = true),
-        activityLog = ActivityLog(),
+        activityLog = testActivityLog(),
     )
 
     private fun settings(demo: Boolean = false) = AppSettings(demoMode = demo)

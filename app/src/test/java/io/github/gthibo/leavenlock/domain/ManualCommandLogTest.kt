@@ -13,11 +13,11 @@ class ManualCommandLogTest {
     @Test
     fun successIsLoggedAsSuccess() {
         assertEquals(
-            LogLevel.SUCCESS to "Locked from the app.",
+            ManualLogLine(LogLevel.SUCCESS, "Locked from the app.", "Locked", "From the app"),
             line(ManualCommand.LOCK, ManualOutcome.Sent(CommandResult.Success("ok"))),
         )
         assertEquals(
-            LogLevel.SUCCESS to "Unlocked from the app.",
+            ManualLogLine(LogLevel.SUCCESS, "Unlocked from the app.", "Unlocked", "From the app"),
             line(ManualCommand.UNLOCK, ManualOutcome.Sent(CommandResult.Success("ok"))),
         )
     }
@@ -25,7 +25,10 @@ class ManualCommandLogTest {
     @Test
     fun failureCarriesTheReason() {
         assertEquals(
-            LogLevel.ERROR to "Unlock from the app failed: timeout.",
+            ManualLogLine(
+                LogLevel.ERROR, "Unlock from the app failed: timeout.",
+                "Unlock from the app failed", "Timeout",
+            ),
             line(ManualCommand.UNLOCK, ManualOutcome.Sent(CommandResult.Failure("timeout"))),
         )
     }
@@ -33,15 +36,24 @@ class ManualCommandLogTest {
     @Test
     fun rateLimitAndSignInProblemsAreWarnings() {
         assertEquals(
-            LogLevel.WARN to "Lock from the app rate-limited by Hyundai.",
+            ManualLogLine(
+                LogLevel.WARN, "Lock from the app rate-limited by Hyundai.",
+                "Lock from the app refused", "Rate-limited by Hyundai",
+            ),
             line(ManualCommand.LOCK, ManualOutcome.Sent(CommandResult.RateLimited)),
         )
         assertEquals(
-            LogLevel.WARN to "Lock from the app failed: not signed in.",
+            ManualLogLine(
+                LogLevel.WARN, "Lock from the app failed: not signed in.",
+                "Lock from the app refused", "Not signed in",
+            ),
             line(ManualCommand.LOCK, ManualOutcome.Sent(CommandResult.NotAuthenticated)),
         )
         assertEquals(
-            LogLevel.WARN to "Unlock from the app not sent: session expired.",
+            ManualLogLine(
+                LogLevel.WARN, "Unlock from the app not sent: session expired.",
+                "Unlock from the app refused", "Session expired",
+            ),
             line(ManualCommand.UNLOCK, ManualOutcome.SessionExpired),
         )
     }
@@ -49,15 +61,24 @@ class ManualCommandLogTest {
     @Test
     fun refusalsBeforeSendingAreLogged() {
         assertEquals(
-            LogLevel.WARN to "Unlock from the app refused: incorrect PIN.",
+            ManualLogLine(
+                LogLevel.WARN, "Unlock from the app refused: incorrect PIN.",
+                "Unlock from the app refused", "Incorrect PIN",
+            ),
             line(ManualCommand.UNLOCK, ManualOutcome.WrongPin),
         )
         assertEquals(
-            LogLevel.WARN to "Lock from the app not sent: no vehicle selected.",
+            ManualLogLine(
+                LogLevel.WARN, "Lock from the app not sent: no vehicle selected.",
+                "Lock from the app refused", "No vehicle selected",
+            ),
             line(ManualCommand.LOCK, ManualOutcome.NoVehicle),
         )
         assertEquals(
-            LogLevel.INFO to "Dry run — unlock from the app not sent.",
+            ManualLogLine(
+                LogLevel.INFO, "Dry run — unlock from the app not sent.",
+                "Dry run", "Unlock from the app not sent",
+            ),
             line(ManualCommand.UNLOCK, ManualOutcome.DryRun),
         )
     }

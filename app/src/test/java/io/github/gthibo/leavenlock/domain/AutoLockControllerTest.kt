@@ -14,6 +14,7 @@ import io.github.gthibo.leavenlock.data.settings.AppSettings
 import io.github.gthibo.leavenlock.data.settings.RunMode
 import io.github.gthibo.leavenlock.data.settings.SettingsRepository
 import io.github.gthibo.leavenlock.data.status.StatusCache
+import io.github.gthibo.leavenlock.testutil.testActivityLog
 import io.github.gthibo.leavenlock.domain.detection.DetectionState
 import io.github.gthibo.leavenlock.service.AutoLockNotification
 import io.mockk.Runs
@@ -70,7 +71,7 @@ class AutoLockControllerTest {
         val repository = mockk<SettingsRepository>()
         val cache = mockk<StatusCache>(relaxed = true)
         val locationHelper = mockk<LocationHelper>(relaxed = true)
-        val log = ActivityLog()
+        val log = testActivityLog()
         val context = mockk<Context>(relaxed = true)
         val controller: AutoLockController
 
@@ -1877,7 +1878,7 @@ class AutoLockControllerTest {
         val f = Fixture(backgroundScope)
         val now = System.currentTimeMillis()
         coEvery { f.client.status(any(), false) } returns f.locked(now - 24 * 60 * 60_000L)
-        coEvery { f.client.status(any(), true) } throws IllegalStateException("temporary 503")
+        coEvery { f.client.status(any(), true) } throws IllegalStateException("temporary 503 [url=https://x/details/me@example.com]")
 
         f.controller.onTriggerFired()
         runCurrent()
@@ -1896,7 +1897,8 @@ class AutoLockControllerTest {
         // Never "already secure": the car wasn't locked, and Home / the notification say why.
         assertEquals(DetectionState.NOT_LOCKED, f.controller.state.value.detection)
         assertEquals("vehicle status too old", f.controller.state.value.skipReason)
-        assertTrue(f.log.entries.value.any { it.message.contains("Couldn't get a live status: temporary 503") })
+        assertTrue(f.log.entries.value.any { it.message == "Couldn't get a live status (IllegalStateException)." })
+        assertTrue(f.log.entries.value.none { it.message.contains("me@example.com") })
     }
 
     @Test
@@ -2069,7 +2071,7 @@ class AutoLockControllerTest {
     @Test
     fun preLockStatusReadFailureErrorsAndSendsNoLock() = runTest {
         val f = Fixture(backgroundScope)
-        coEvery { f.client.status(any(), any()) } throws IllegalStateException("Test read failure")
+        coEvery { f.client.status(any(), any()) } throws IllegalStateException("Test read failure me@example.com")
 
         f.controller.onTriggerFired()
         runCurrent()
@@ -2086,7 +2088,7 @@ class AutoLockControllerTest {
         coVerify(exactly = 0) { f.cache.saveStatus(any(), any(), any()) }
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("Could not read vehicle status: Test read failure")
+                it.message.contains("Could not read vehicle status: IllegalStateException")
             }
         )
     }
@@ -2095,7 +2097,7 @@ class AutoLockControllerTest {
     fun unexpectedExceptionIsCaughtAndControllerStaysUsable() = runTest {
         val f = Fixture(backgroundScope)
         // This call sits outside the status-read safety net, so it exercises the catch-all.
-        coEvery { f.client.ensureFreshSession() } throws IllegalStateException("Test explosion")
+        coEvery { f.client.ensureFreshSession() } throws IllegalStateException("Test explosion me@example.com")
 
         f.controller.onTriggerFired()
         runCurrent()
@@ -2107,9 +2109,10 @@ class AutoLockControllerTest {
         coVerify(exactly = 0) { f.client.lock(any()) }
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("LEAVE/LOCK hit an error: Test explosion")
+                it.message == "LEAVE/LOCK hit an error (IllegalStateException)"
             }
         )
+        assertTrue(f.log.entries.value.none { it.message.contains("me@example.com") || it.message.contains("Test explosion") })
 
         // One bad run must not wedge the controller: the next trigger works normally.
         coEvery { f.client.ensureFreshSession() } returns true
@@ -2345,7 +2348,7 @@ class AutoLockControllerTest {
         coEvery { f.client.status(any(), any()) } coAnswers {
             reads++
             when (reads) {
-                1 -> throw IllegalStateException("Request timeout has expired")
+                1 -> throw IllegalStateException("Request timeout has expired [url=https://x/details/me@example.com]")
                 2 -> f.unlocked(preLockTime)
                 else -> f.locked(postLockTime)
             }
@@ -2362,7 +2365,7 @@ class AutoLockControllerTest {
         assertEquals(DetectionState.LOCKED, f.controller.state.value.detection)
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("Couldn't reach Hyundai for the car's status (try 1 of 3: Request timeout has expired). Trying again…")
+                it.message.contains("Couldn't reach Hyundai for the car's status (try 1 of 3: IllegalStateException). Trying again…")
             }
         )
     }
@@ -2606,6 +2609,85 @@ class AutoLockControllerTest {
 
         assertEquals(DetectionState.LOCKED, f.controller.state.value.detection)
         coVerify(exactly = 0) { f.client.status(any(), true) }
+    }
+
+    // ---- Short results: every outcome line carries a headline and detail ----------------------
+
+    private fun Fixture.outcome(): LogEntry = log.entries.value.single { it.outcome }
+
+    private fun assertOutcome(e: LogEntry, level: LogLevel, headline: String, detail: String?) {
+        assertEquals(level, e.level)
+        assertEquals(headline, e.headline)
+        assertEquals(detail, e.detail)
+    }
+
+    @Test
+    fun outcomeLinesCarryHeadlineAndDetail() = runTest {
+        // Confirmed lock.
+        run {
+            val f = Fixture(backgroundScope)
+            coEvery { f.client.status(any(), any()) } returnsMany
+                listOf(f.unlocked(System.currentTimeMillis() - 10_000L), f.locked(System.currentTimeMillis() - 1_000L))
+            f.controller.onTriggerFired()
+            runCurrent()
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertOutcome(f.outcome(), LogLevel.SUCCESS, "Locked", "Hyundai confirmed it")
+        }
+        // Already locked.
+        run {
+            val f = Fixture(backgroundScope)
+            coEvery { f.client.status(any(), any()) } returns f.locked()
+            f.controller.onTriggerFired()
+            runCurrent()
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertOutcome(f.outcome(), LogLevel.INFO, "Already locked", "Nothing to do")
+        }
+        // A door is open.
+        run {
+            val f = Fixture(backgroundScope)
+            coEvery { f.client.status(any(), any()) } returns f.unlocked(doorOpen = true)
+            f.controller.onTriggerFired()
+            runCurrent()
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertOutcome(f.outcome(), LogLevel.WARN, "Not locked", "A door is open")
+            assertEquals("Not locked: a door is open.", f.outcome().message)
+        }
+        // Reconnect cancel.
+        run {
+            val f = Fixture(backgroundScope)
+            coEvery { f.client.status(any(), any()) } returns f.unlocked()
+            f.controller.onTriggerFired()
+            runCurrent()
+            f.controller.cancel(reason = "Car Bluetooth reconnected")
+            advanceTimeBy(VERIFY_RETRIES_MS)
+            runCurrent()
+            assertOutcome(f.outcome(), LogLevel.INFO, "Cancelled", "Car Bluetooth reconnected")
+        }
+        // Dry run.
+        run {
+            val f = Fixture(backgroundScope)
+            f.settings.value = f.settings.value.copy(runMode = RunMode.DRY_RUN)
+            coEvery { f.client.status(any(), any()) } returns f.unlocked()
+            f.controller.onTriggerFired()
+            runCurrent()
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertOutcome(f.outcome(), LogLevel.INFO, "Dry run", "Would have locked")
+        }
+        // Lock failed after the retry window.
+        run {
+            val f = Fixture(backgroundScope)
+            coEvery { f.client.status(any(), any()) } returns f.unlocked()
+            coEvery { f.client.lock(any()) } returns CommandResult.Failure("vehicle offline")
+            f.controller.onTriggerFired()
+            runCurrent()
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertOutcome(f.outcome(), LogLevel.ERROR, "Lock failed", "Vehicle offline")
+        }
     }
 }
 

@@ -176,7 +176,8 @@ class SettingsViewModel @Inject constructor(
         val s = settingsRepo.settings.first()
         val result = withContext(Dispatchers.IO) { runCatching { provider.client(s).vehicles() } }
         val loaded = result.getOrElse {
-            log.add(LogLevel.ERROR, "Couldn't load vehicles: ${it.message}")
+            // Class name only: a Ktor network error carries the request URL, which holds the account email.
+            log.add(LogLevel.ERROR, "Couldn't load vehicles: ${it::class.simpleName ?: "unknown error"}")
             // Keep whatever we already have (cache) rather than blanking the picker.
             emptyList()
         }
@@ -226,7 +227,11 @@ class SettingsViewModel @Inject constructor(
             val detail = t.message ?: t::class.simpleName ?: "unknown error"
             val msg = appContext.getString(io.github.gthibo.leavenlock.R.string.check_creds_failed, detail)
             _notice.value = msg
-            log.add(LogLevel.ERROR, msg)
+            // The notice may carry the raw error (a network error holds the URL with the account
+            // email), so the log gets the class name only.
+            log.add(LogLevel.ERROR, appContext.getString(
+                io.github.gthibo.leavenlock.R.string.check_creds_failed, t::class.simpleName ?: "unknown error",
+            ))
         }
     }
 

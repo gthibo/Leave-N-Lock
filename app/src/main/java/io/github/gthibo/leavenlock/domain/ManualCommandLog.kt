@@ -17,22 +17,37 @@ sealed interface ManualOutcome {
     data class Sent(val result: CommandResult) : ManualOutcome
 }
 
+/** One manual Activity-log line: the full [message] plus the short [headline] / [detail] for compact rows. */
+data class ManualLogLine(val level: LogLevel, val message: String, val headline: String, val detail: String)
+
 /**
  * The Activity-log line for a manual lock/unlock. Never includes the PIN or credentials;
  * a failure reason is the client's own message, already shown on screen.
  */
-fun manualCommandLogLine(command: ManualCommand, outcome: ManualOutcome): Pair<LogLevel, String> {
+fun manualCommandLogLine(command: ManualCommand, outcome: ManualOutcome): ManualLogLine {
     val what = "${command.noun.replaceFirstChar { it.uppercase() }} from the app"
+    fun refused(message: String, detail: String) = ManualLogLine(LogLevel.WARN, message, "$what refused", detail)
     return when (outcome) {
-        ManualOutcome.DryRun -> LogLevel.INFO to "Dry run — ${command.noun} from the app not sent."
-        ManualOutcome.WrongPin -> LogLevel.WARN to "$what refused: incorrect PIN."
-        ManualOutcome.NoVehicle -> LogLevel.WARN to "$what not sent: no vehicle selected."
-        ManualOutcome.SessionExpired -> LogLevel.WARN to "$what not sent: session expired."
+        ManualOutcome.DryRun -> ManualLogLine(
+            LogLevel.INFO, "Dry run — ${command.noun} from the app not sent.", "Dry run", "$what not sent",
+        )
+        ManualOutcome.WrongPin -> refused("$what refused: incorrect PIN.", "Incorrect PIN")
+        ManualOutcome.NoVehicle -> refused("$what not sent: no vehicle selected.", "No vehicle selected")
+        ManualOutcome.SessionExpired -> refused("$what not sent: session expired.", "Session expired")
         is ManualOutcome.Sent -> when (val r = outcome.result) {
-            is CommandResult.Success -> LogLevel.SUCCESS to "${command.pastTense} from the app."
-            is CommandResult.Failure -> LogLevel.ERROR to "$what failed: ${r.reason.trimEnd('.')}."
-            CommandResult.RateLimited -> LogLevel.WARN to "$what rate-limited by Hyundai."
-            CommandResult.NotAuthenticated -> LogLevel.WARN to "$what failed: not signed in."
+            is CommandResult.Success -> ManualLogLine(
+                LogLevel.SUCCESS, "${command.pastTense} from the app.", command.pastTense, "From the app",
+            )
+            is CommandResult.Failure -> {
+                val reason = r.reason.trimEnd('.')
+                ManualLogLine(
+                    LogLevel.ERROR, "$what failed: $reason.", "$what failed",
+                    reason.replaceFirstChar { it.uppercase() },
+                )
+            }
+            CommandResult.RateLimited ->
+                refused("$what rate-limited by Hyundai.", "Rate-limited by Hyundai")
+            CommandResult.NotAuthenticated -> refused("$what failed: not signed in.", "Not signed in")
         }
     }
 }

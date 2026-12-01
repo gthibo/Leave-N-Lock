@@ -161,8 +161,8 @@ class HomeViewModel @Inject constructor(
         val s = settingsRepo.settings.first()
         fun finish(outcome: ManualOutcome, onScreen: String) {
             _lockResult.value = onScreen
-            val (level, line) = manualCommandLogLine(command, outcome)
-            activityLog.add(level, line)
+            val line = manualCommandLogLine(command, outcome)
+            activityLog.add(line.level, line.message, headline = line.headline, detail = line.detail, manual = true)
         }
         if (s.runMode != RunMode.ARMED) {
             finish(ManualOutcome.DryRun, "Dry run — no ${command.noun} command sent.")

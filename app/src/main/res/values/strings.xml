@@ -129,12 +129,20 @@
 
     <!-- Home -->
     <string name="home_recent_activity">Recent activity</string>
-    <string name="home_run_show_steps">Show steps</string>
-    <string name="home_run_hide_steps">Hide steps</string>
-    <plurals name="home_run_steps">
-        <item quantity="one">Auto-lock · %d step</item>
-        <item quantity="other">Auto-lock · %d steps</item>
-    </plurals>
+    <string name="activity_yesterday_at">Yesterday %1$s</string>
+    <string name="activity_full_log">Full log</string>
+    <string name="activity_app_tag">App</string>
+    <string name="activity_title">Activity</string>
+    <string name="activity_share">Share…</string>
+    <string name="activity_clear">Clear activity…</string>
+    <string name="activity_clear_title">Clear activity?</string>
+    <string name="activity_clear_msg">This deletes every activity entry on this phone. It can\'t be undone.</string>
+    <string name="activity_end">That\'s everything LEAVE/LOCK has kept.</string>
+    <string name="activity_today">Today</string>
+    <string name="activity_yesterday">Yesterday</string>
+    <string name="cd_more">More options</string>
+    <string name="cd_open_steps">Show steps</string>
+    <string name="cd_hide_steps">Hide steps</string>
     <string name="home_vehicles">Vehicles</string>
     <string name="home_reauth">Your session expired. Sign in again to keep LEAVE/LOCK working.</string>
     <string name="home_demo_title">Demo mode is on</string>

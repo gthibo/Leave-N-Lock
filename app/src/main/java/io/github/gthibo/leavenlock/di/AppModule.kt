@@ -1,5 +1,10 @@
 package io.github.gthibo.leavenlock.di
 
+import android.content.Context
+import io.github.gthibo.leavenlock.data.log.FileActivityLogStore
+import io.github.gthibo.leavenlock.domain.ActivityLogStore
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
@@ -46,4 +51,9 @@ object AppModule {
             }
         }
     }
+
+    @Provides
+    @Singleton
+    fun provideActivityLogStore(@ApplicationContext context: Context): ActivityLogStore =
+        FileActivityLogStore(File(context.filesDir, "activity_log.json"))
 }
