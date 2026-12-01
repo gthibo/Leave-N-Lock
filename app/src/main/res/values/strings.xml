@@ -152,6 +152,9 @@
     <string name="home_pin_label">PIN</string>
     <string name="home_system_status">SYSTEM STATUS</string>
     <string name="home_watching">Watching</string>
+    <string name="home_paused">Paused</string>
+    <string name="home_state_needs_nearby">Allow Nearby devices to start watching.</string>
+    <string name="home_needs_nearby_notice">Allow Nearby devices first. Auto-lock can\'t run without it.</string>
     <string name="home_switch_cd">LEAVE/LOCK on</string>
     <string name="home_meter_busy">Working</string>
     <string name="home_battery_cd">Drive battery %1$d%%</string>

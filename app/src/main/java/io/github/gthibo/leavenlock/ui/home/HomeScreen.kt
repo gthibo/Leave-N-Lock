@@ -83,6 +83,7 @@ import io.github.gthibo.leavenlock.ui.components.SegmentMeter
 import io.github.gthibo.leavenlock.ui.components.StatTile
 import io.github.gthibo.leavenlock.ui.components.cornerBleed
 import io.github.gthibo.leavenlock.ui.components.mutedText
+import io.github.gthibo.leavenlock.ui.permissions.AppPermission
 import io.github.gthibo.leavenlock.ui.permissions.MissingPermissionsCard
 import io.github.gthibo.leavenlock.ui.permissions.rememberMissingPermissions
 import io.github.gthibo.leavenlock.ui.theme.porcelain.Porcelain
@@ -113,6 +114,12 @@ fun HomeScreen(
 
     val context = LocalContext.current
     val missingPermissions = rememberMissingPermissions()
+    // Without Nearby devices auto-lock can't watch (and its service can't start): Home says
+    // "Paused" instead of "Watching", and watching starts as soon as it's allowed.
+    val nearbyMissing = AppPermission.BLUETOOTH in missingPermissions.missing
+    LaunchedEffect(nearbyMissing, settings.enabled) {
+        if (!nearbyMissing && settings.enabled) viewModel.resumeWatching()
+    }
     // null = no dialog; true = lock; false = unlock.
     var pendingCommand by remember { mutableStateOf<Boolean?>(null) }
     // The widget's "Unlock…" lands here: show the same confirmation as "Unlock now". The unlock
@@ -180,6 +187,7 @@ fun HomeScreen(
                 item {
                     StatusCard(
                         enabled = settings.enabled,
+                        paused = settings.enabled && nearbyMissing,
                         demoMode = settings.demoMode,
                         dryRun = settings.runMode == RunMode.DRY_RUN,
                         detection = autoLock.detection,
@@ -426,6 +434,8 @@ private fun VehicleSwitcher(
 @Composable
 private fun StatusCard(
     enabled: Boolean,
+    // On, but Nearby devices is off, so nothing is watching.
+    paused: Boolean,
     demoMode: Boolean,
     dryRun: Boolean,
     detection: DetectionState,
@@ -452,7 +462,11 @@ private fun StatusCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = if (enabled) stringResource(R.string.home_watching) else stringResource(R.string.home_off),
+                text = when {
+                    paused -> stringResource(R.string.home_paused)
+                    enabled -> stringResource(R.string.home_watching)
+                    else -> stringResource(R.string.home_off)
+                },
                 style = PorcelainText.status,
             )
             PgSwitch(
@@ -468,7 +482,11 @@ private fun StatusCard(
 
         AnimatedContent(targetState = detection, label = "detection") { state ->
             val label = when (state) {
-                DetectionState.IDLE -> if (enabled) stringResource(R.string.home_state_idle) else stringResource(R.string.home_state_disabled)
+                DetectionState.IDLE -> when {
+                    paused -> stringResource(R.string.home_state_needs_nearby)
+                    enabled -> stringResource(R.string.home_state_idle)
+                    else -> stringResource(R.string.home_state_disabled)
+                }
                 DetectionState.ARMED -> stringResource(R.string.home_state_armed)
                 DetectionState.CONFIRMING -> stringResource(R.string.home_state_confirming)
                 DetectionState.GRACE -> stringResource(R.string.home_state_grace, graceRemaining)
@@ -497,7 +515,7 @@ private fun StatusCard(
                 signal = true,
             )
             active -> SegmentMeter(value = 100, contentDescription = stringResource(R.string.home_meter_busy), segments = 16, signal = true)
-            enabled -> SegmentMeter(value = 100, contentDescription = stringResource(R.string.home_watching), segments = 16)
+            enabled && !paused -> SegmentMeter(value = 100, contentDescription = stringResource(R.string.home_watching), segments = 16)
         }
 
         // Stop a countdown or lock that's running; nothing to cancel otherwise.

@@ -85,7 +85,9 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
   `activityItems()` (groups a run's lines into one `ActivityItem.Run` for Home), `RunTrigger`
   (what started a run; its message is the run's first line), `StatusSummary`, `ManualCommandLog` (pure `manualCommandLogLine`: the Activity-log
   line for Home's lock/unlock).
-- `service/` — `AutoLockService` (foreground, watch mode), `AutoLockNotification`, `NotificationChannels`,
+- `service/` — `AutoLockService` (foreground, watch mode; every start goes through pure
+  `serviceStart()` in `ServiceStart.kt`: no `startForegroundService` without Nearby devices),
+  `AutoLockNotification`, `NotificationChannels`,
   `SoundCues` (start/lock sounds as short self-removing notifications; `SoundChannelIds` names the
   channels: `sound_start_v1`, `sound_lock_default` or `sound_lock_c<hash>` per custom sound).
 - `receiver/` — Bluetooth (primary trigger), boot, geofence, activity-transition receivers.
@@ -246,7 +248,12 @@ Host `https://api.telematics.hyundaiusa.com`. Verified against `hyundai_kia_conn
   Notifications is off. Settings asks when a feature needs one: Refresh devices → Nearby devices,
   Activity confirmation → Physical activity (a grant re-sends START_WATCH so transitions register),
   parked spot / geofence → fine location, then "Allow all the time" (`PermissionNotice`). The data
-  layer already checks each permission, so nothing crashes when one is missing.
+  layer already checks each permission, so nothing crashes when one is missing. Auto-lock's
+  `connectedDevice` foreground service needs Nearby devices on Android 14+ (`startForeground`
+  throws, and a `startForegroundService` start can't be undone without it), so
+  `AutoLockService.safeStart` skips starts without it (a stop becomes a plain `stopService`), a
+  sticky restart without it stops itself, and Home shows "Paused" until it's allowed; granting it
+  (Home card, Settings) re-sends START_WATCH.
 - Clock times on screen go through `ui/util/TimeFormat` (follows the phone's 12/24-hour setting;
   12-hour with AM/PM by default). Never hard-code `"HH:mm"`. Exceptions: the clipboard log export
   and backup filenames keep fixed 24-hour formats.
@@ -675,3 +682,16 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
 - 2026-12-01 — "Verify lock" description (`set_verify_lock_sub`) said verification sends one more
   lock; it never sends another command (see 4a.4). Now "After locking, ask Hyundai until it
   confirms the car is locked."
+- 2026-12-01 — Crash with Nearby devices off (`claude/fix-startforeground-bt-permission`): with
+  auto-lock on and `BLUETOOTH_CONNECT` not granted, opening the app (Home's START_WATCH), the
+  switch, the tile, boot, the receivers or "Simulate leaving" called `startForegroundService`, and
+  `startForeground` with type `connectedDevice` threw a SecurityException inside the service
+  (Android 14+, targetSdk 37) — a crash on every launch, which also hid the permission card. New
+  pure `service/ServiceStart.kt` (`canWatch(sdk, granted)`: API < 31 or granted;
+  `serviceStart(action, …)` → FOREGROUND / STOP_ONLY / SKIP; `ServiceStartTest`, 5 tests) used by
+  `safeStart`; `onStartCommand(null)` stops when it can't watch. Home: "Paused" + "Allow Nearby
+  devices to start watching." while the switch is on but Nearby devices is off; watching resumes
+  when it's granted (Home `LaunchedEffect`, Settings' Refresh devices grant); "Simulate leaving"
+  shows a notice instead. Emulator (API 37): app open, switch off/on, Simulate leaving, grant via
+  the card (→ Watching, foreground type connectedDevice), revoke while running (sticky restart
+  stops), reboot (boot receiver skips): no crash. 308 tests, lint 0 errors.
