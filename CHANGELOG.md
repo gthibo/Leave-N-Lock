@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **"Verify lock" describes what it does.** Its description said it sends another lock if the car
+  still shows unlocked. It never does: it only asks Hyundai until the lock is confirmed.
 - **Lock and Unlock on Home stay put.** Lock is never greyed out when the car's status might be
   out of date: it reads "Lock now" until a recent status (5 minutes or newer) confirms the car is
   locked, then "Lock again". Unlock is an outlined button instead of a bright red one, so it no

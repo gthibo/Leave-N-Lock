@@ -672,3 +672,6 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   Secondary buttons now keep a `line` hairline. Strings `action_already_locked/unlocked` →
   `action_lock_again`, `action_unlock_ellipsis`. Checked on the API 37 emulator (Demo + Armed):
   unknown, unlocked, locked, locking, unlocking, light and dark, font 1.15×.
+- 2026-12-01 — "Verify lock" description (`set_verify_lock_sub`) said verification sends one more
+  lock; it never sends another command (see 4a.4). Now "After locking, ask Hyundai until it
+  confirms the car is locked."

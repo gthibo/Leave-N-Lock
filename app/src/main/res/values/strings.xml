@@ -243,7 +243,7 @@
     <string name="set_require_walkaway_title">Require walk-away confirmation</string>
     <string name="set_require_walkaway_sub">Only lock if activity or the geofence confirms you walked away; otherwise skip.</string>
     <string name="set_verify_lock_title">Verify lock</string>
-    <string name="set_verify_lock_sub">After locking, re-check and send one more lock if the car still shows unlocked.</string>
+    <string name="set_verify_lock_sub">After locking, ask Hyundai until it confirms the car is locked.</string>
     <string name="set_dont_lock_open_title">Don\'t lock if open</string>
     <string name="set_dont_lock_open_sub">Skip locking when a door or window is open and tell you why.</string>
     <string name="set_departure_title">Departure summary</string>
