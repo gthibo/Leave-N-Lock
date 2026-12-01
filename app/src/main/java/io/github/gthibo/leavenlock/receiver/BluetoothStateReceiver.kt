@@ -59,7 +59,13 @@ class BluetoothStateReceiver : BroadcastReceiver() {
                             locationHelper.currentLocation(gpsWaitMs = ARRIVAL_GPS_WAIT_MS)?.let { loc ->
                                 geofenceManager.register(loc.latitude, loc.longitude, settings.geofenceRadiusMeters)
                                 // Shown as the first step of the next run on Home (prelude).
-                                log.add(LogLevel.INFO, "Arrived at the car — geofence armed.", prelude = true)
+                                log.add(
+                                    LogLevel.INFO,
+                                    "Arrived at the car — geofence armed.",
+                                    prelude = true,
+                                    headline = "Arrived at the car",
+                                    detail = "Auto-lock starts when you walk away",
+                                )
                             }
                         }
                     }

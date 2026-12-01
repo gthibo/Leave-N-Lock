@@ -2607,6 +2607,85 @@ class AutoLockControllerTest {
         assertEquals(DetectionState.LOCKED, f.controller.state.value.detection)
         coVerify(exactly = 0) { f.client.status(any(), true) }
     }
+
+    // ---- Short results: every outcome line carries a headline and detail ----------------------
+
+    private fun Fixture.outcome(): LogEntry = log.entries.value.single { it.outcome }
+
+    private fun assertOutcome(e: LogEntry, level: LogLevel, headline: String, detail: String?) {
+        assertEquals(level, e.level)
+        assertEquals(headline, e.headline)
+        assertEquals(detail, e.detail)
+    }
+
+    @Test
+    fun outcomeLinesCarryHeadlineAndDetail() = runTest {
+        // Confirmed lock.
+        run {
+            val f = Fixture(backgroundScope)
+            coEvery { f.client.status(any(), any()) } returnsMany
+                listOf(f.unlocked(System.currentTimeMillis() - 10_000L), f.locked(System.currentTimeMillis() - 1_000L))
+            f.controller.onTriggerFired()
+            runCurrent()
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertOutcome(f.outcome(), LogLevel.SUCCESS, "Locked", "Hyundai confirmed it")
+        }
+        // Already locked.
+        run {
+            val f = Fixture(backgroundScope)
+            coEvery { f.client.status(any(), any()) } returns f.locked()
+            f.controller.onTriggerFired()
+            runCurrent()
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertOutcome(f.outcome(), LogLevel.INFO, "Already locked", "Nothing to do")
+        }
+        // A door is open.
+        run {
+            val f = Fixture(backgroundScope)
+            coEvery { f.client.status(any(), any()) } returns f.unlocked(doorOpen = true)
+            f.controller.onTriggerFired()
+            runCurrent()
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertOutcome(f.outcome(), LogLevel.WARN, "Not locked", "A door is open")
+            assertEquals("Not locked: a door is open.", f.outcome().message)
+        }
+        // Reconnect cancel.
+        run {
+            val f = Fixture(backgroundScope)
+            coEvery { f.client.status(any(), any()) } returns f.unlocked()
+            f.controller.onTriggerFired()
+            runCurrent()
+            f.controller.cancel(reason = "Car Bluetooth reconnected")
+            advanceTimeBy(VERIFY_RETRIES_MS)
+            runCurrent()
+            assertOutcome(f.outcome(), LogLevel.INFO, "Cancelled", "Car Bluetooth reconnected")
+        }
+        // Dry run.
+        run {
+            val f = Fixture(backgroundScope)
+            f.settings.value = f.settings.value.copy(runMode = RunMode.DRY_RUN)
+            coEvery { f.client.status(any(), any()) } returns f.unlocked()
+            f.controller.onTriggerFired()
+            runCurrent()
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertOutcome(f.outcome(), LogLevel.INFO, "Dry run", "Would have locked")
+        }
+        // Lock failed after the retry window.
+        run {
+            val f = Fixture(backgroundScope)
+            coEvery { f.client.status(any(), any()) } returns f.unlocked()
+            coEvery { f.client.lock(any()) } returns CommandResult.Failure("vehicle offline")
+            f.controller.onTriggerFired()
+            runCurrent()
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertOutcome(f.outcome(), LogLevel.ERROR, "Lock failed", "Vehicle offline")
+        }
+    }
 }
 
 private const val DEMO_RUN_LINE = "Demo mode is on: using a simulated car, not your real one."

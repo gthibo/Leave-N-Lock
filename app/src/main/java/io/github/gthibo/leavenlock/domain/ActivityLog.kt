@@ -3,17 +3,21 @@ package io.github.gthibo.leavenlock.domain
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.serialization.Serializable
 import javax.inject.Inject
 import javax.inject.Singleton
 
+@Serializable
 enum class LogLevel { INFO, SUCCESS, WARN, ERROR }
 
 /**
  * One activity line. [runId] ties the steps of one auto-lock run together (null = a line of its
  * own, such as a manual lock or sign-out); [outcome] marks the line that says how the run ended.
  * [prelude] marks a line outside any run that leads into the next one (arriving at the car):
- * Home shows it as that run's first step.
+ * Home shows it as that run's first step. [headline] and [detail] are the short result shown on
+ * compact rows (outcome lines and manual commands); [manual] marks Home's lock/unlock lines.
  */
+@Serializable
 data class LogEntry(
     val timestamp: Long,
     val level: LogLevel,
@@ -21,6 +25,9 @@ data class LogEntry(
     val runId: Long? = null,
     val outcome: Boolean = false,
     val prelude: Boolean = false,
+    val headline: String? = null,
+    val detail: String? = null,
+    val manual: Boolean = false,
 )
 
 /** In-memory ring buffer of recent activity, newest first, surfaced in the UI. */
@@ -35,9 +42,15 @@ class ActivityLog @Inject constructor() {
         runId: Long? = null,
         outcome: Boolean = false,
         prelude: Boolean = false,
+        headline: String? = null,
+        detail: String? = null,
+        manual: Boolean = false,
     ) {
         _entries.update { prev ->
-            (listOf(LogEntry(System.currentTimeMillis(), level, message, runId, outcome, prelude)) + prev).take(MAX)
+            val entry = LogEntry(
+                System.currentTimeMillis(), level, message, runId, outcome, prelude, headline, detail, manual,
+            )
+            (listOf(entry) + prev).take(MAX)
         }
     }
 
