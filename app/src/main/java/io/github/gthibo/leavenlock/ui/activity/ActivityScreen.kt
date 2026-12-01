@@ -139,7 +139,7 @@ fun ActivityScreen(
     ) { padding ->
         if (groups.isEmpty()) {
             Text(
-                stringResource(R.string.home_no_activity),
+                stringResource(R.string.stats_no_activity),
                 style = PorcelainText.body,
                 color = mutedText,
                 modifier = Modifier

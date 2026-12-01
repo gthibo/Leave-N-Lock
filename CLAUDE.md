@@ -72,6 +72,7 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
   with no report time, keeps the command's lock/door state (`CachedStatus.after`). The cache holds
   one vehicle; `clear()` on vehicle switch.
 - `data/metrics/` — `ApiMetrics` (persisted telemetry: op name, duration, outcome only).
+- `data/log/` — `FileActivityLogStore` (the Activity log saved as `files/activity_log.json`, temp-file-then-rename, newest 500; implements `domain/ActivityLogStore`).
 - `data/backup/` — `BackupManager` (non-secret settings export/restore).
 - `data/sound/` — `EvChime` (pure synth; source of `res/raw/chime_lock.wav` / `chime_start.wav`,
   `EvChimeTest` checks and regenerates them), `Wav`, `LockSound` (sound URIs + in-app previews).
@@ -230,7 +231,7 @@ Host `https://api.telematics.hyundaiusa.com`. Verified against `hyundai_kia_conn
 - Network: `network_security_config.xml` forbids cleartext, trusts system CAs only. An OkHttp
   `CertPins` pinner is wired but empty (no-op) until real SPKI pins are supplied.
 - Login screen uses `FLAG_SECURE`. Ktor request logging stays off; never log credentials,
-  PIN, tokens, VINs or auth headers. The Activity log (shown on Home, copied from Stats) never
+  PIN, tokens, VINs or auth headers. The Activity log (shown on Home and the Activity screen, copied or shared from the Activity screen (and still from Stats)) never
   holds the account email either.
   The log is saved in `files/activity_log.json` (newest 500, `FileActivityLogStore`), excluded from
   backup and device transfer like everything else. Error lines log exception class names only,
@@ -684,9 +685,9 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
 - 2026-12-01 — UI refresh part 2, Activity (`claude/ui-refresh-2-activity`; spec
   `docs/superpowers/specs/2026-12-01-ui-refresh-design.md` 5.3). New: `ActivityLogStore` /
   `data/log/FileActivityLogStore` (the log survives restarts; `MAX` 500 entries, newest kept),
-  `LogEntry.headline` / `detail` / `manual`, `activityItems()`, `ui/activity/` (`ActivityPresentation`:
+  `LogEntry.headline` / `detail` / `manual`, `ui/activity/` (`ActivityPresentation`:
   `rowText`, `dayGroups`, `DayGroup`, `ActivityWhen`; `ActivityRow`: `ActivityItemRow`;
-  `ActivityScreen` + `ActivityViewModel`; route `Routes.ACTIVITY`). Home shows 5 compact rows;
+  `ActivityScreen` + `ActivityViewModel`; route `Routes.ACTIVITY`). Uses the existing `activityItems()` (from #38). Home shows 5 compact rows;
   "Full log" opens Activity. Run outcomes carry a headline and detail; skips that leave the car unlocked (other than "Already
   locked"), the no-walk-away line and the confirm-lock timeout moved from INFO to WARN. Privacy fix
   in `SettingsViewModel` / `AutoLockController`: exception messages (a network error holds the
