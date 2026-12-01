@@ -154,7 +154,7 @@ fun LoginScreen(
                 state = state,
                 onSignIn = {
                     viewModel.clearLog()
-                    viewModel.logInfo("Sign in requested for ${email.trim()}")
+                    viewModel.logInfo("Signing in to Hyundai…")
                     viewModel.onSignIn(email, password, pin)
                 },
                 onDemo = { viewModel.demoLogin() },
