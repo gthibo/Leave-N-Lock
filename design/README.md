@@ -24,7 +24,7 @@ If this folder and the page disagree, the page wins. Change the page first, then
 ## Rules to follow when building UI
 
 - **Theme:** two themes, Porcelain (light) and Graphite (dark), chosen in Settings as System default / Light / Dark. **Dynamic colour off.**
-- **Colour:** use tokens only, never raw hex in UI code. `teal` is the only action colour. `teal-deep` is for one or two hero status cards per screen, always flat. `mint` and amber `signal` appear only as single lit pixels. `danger` is for risky actions on the real car (Unlock now).
+- **Colour:** use tokens only, never raw hex in UI code. `teal` is the only action colour. `teal-deep` is for one or two hero status cards per screen, always flat. `mint` and amber `signal` appear only as single lit pixels. `danger` is for risky actions on the real car: filled in the confirmation dialog, outlined (Danger outline) on Home's Unlock….
 - **Shape:** cards get one 45° chamfer on the top-right corner (`ChamferShape`: 16dp for cards, 24dp for hero cards, 8dp for tiles). Buttons, inputs and switch tracks get 4dp corners. Nothing rounder: no pills, no circles, no Material rounded defaults.
 - **Type:** Exo 2 for headings, the status word and numbers; Instrument Sans for everything people read; IBM Plex Mono only for small uppercase labels, units and data. Use the `PorcelainText` styles.
 - **No** gradients, glows, blurred textures or heavy shadows. Cards are separated by 1dp hairlines (`line`), not elevation.
