@@ -327,7 +327,7 @@
     <string name="set_keep_tips">• Allow unrestricted / unmonitored battery use\n• Remove any \"restrict background\" limit\n• Keep LEAVE/LOCK\'s notifications enabled\n• On Samsung/Xiaomi/Huawei, add LEAVE/LOCK to \"never sleeping apps\"</string>
     <string name="set_battery_settings">Battery settings</string>
     <string name="set_app_info">App info</string>
-    <string name="set_diag_intro">See detailed API metrics: call durations, success rate, rate-limit status, and logs.</string>
+    <string name="set_diag_intro">See Hyundai API details: call durations, success rate and rate-limit status.</string>
     <string name="set_open_stats">Open diagnostics</string>
     <string name="set_help_intro">New here? The help page explains every setting and how automatic locking works.</string>
     <string name="set_open_help">Open help &amp; tutorial</string>
