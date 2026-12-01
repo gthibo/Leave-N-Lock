@@ -109,6 +109,12 @@
 
     <!-- Home -->
     <string name="home_recent_activity">Recent activity</string>
+    <string name="home_run_show_steps">Show steps</string>
+    <string name="home_run_hide_steps">Hide steps</string>
+    <plurals name="home_run_steps">
+        <item quantity="one">Auto-lock · %d step</item>
+        <item quantity="other">Auto-lock · %d steps</item>
+    </plurals>
     <string name="home_vehicles">Vehicles</string>
     <string name="home_reauth">Your session expired. Sign in again to keep LEAVE/LOCK working.</string>
     <string name="home_low_volt_title">12V battery low</string>

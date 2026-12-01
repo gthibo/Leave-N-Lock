@@ -81,7 +81,9 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
   - `fake/` — `FakeBlueLinkClient` for demo mode and tests.
 - `domain/` — `detection/` (`DetectionState`, `DetectionEvent`, pure `LockStateMachine`),
   `usecase/LockPolicy` (pure `decide()`), `AutoLockController` (timers + side effects),
-  `ActivityLog`, `StatusSummary`, `ManualCommandLog` (pure `manualCommandLogLine`: the Activity-log
+  `ActivityLog` (each `LogEntry` has an optional `runId` + `outcome` flag), pure
+  `activityItems()` (groups a run's lines into one `ActivityItem.Run` for Home), `RunTrigger`
+  (what started a run; its message is the run's first line), `StatusSummary`, `ManualCommandLog` (pure `manualCommandLogLine`: the Activity-log
   line for Home's lock/unlock).
 - `service/` — `AutoLockService` (foreground, watch mode), `AutoLockNotification`, `NotificationChannels`,
   `SoundCues` (start/lock sounds as short self-removing notifications; `SoundChannelIds` names the
@@ -115,6 +117,14 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
    LOCKED / SKIPPED / NOT_LOCKED_OPEN / SENT_UNVERIFIED / ERROR`; reconnect or cancel → `ABORTED` (a car Bluetooth reconnect mid-run logs "Car Bluetooth reconnected —
    auto-lock cancelled." via `cancel(reason)`). When adding a
    `DetectionState`, also add it to `isTerminal()` in `AutoLockService`.
+   **Activity log runs:** every line the controller writes during a run goes through `note()`,
+   which tags it with that run's `runId` (set at the start of `runEvaluation`, cleared in its
+   `finally`; `cancel()` and `rememberParkedSpot` use the id they captured). The line that ends a
+   run passes `outcome = true` (every `fail()`, skip, cancel, dry run, locked, unverified).
+   Receivers don't log the trigger: they pass a `RunTrigger` to `AutoLockService.start` (intent
+   extra) and the controller logs its message first. Home shows one row per run (outcome as
+   headline, tap for steps, 10 items); Stats keeps the flat log and Copy. A new end of a run must
+   be an outcome line, or Home shows the run's latest step instead.
 4. `AutoLockController` owns the grace timer, the pre-lock status read (up to 3 tries, 15 s
    each), `LockPolicy.decide`, the lock call with a retry window (exponential backoff), the
    post-lock verify, and the one-off departure / failure notifications (`failAndNotify`), so a
@@ -494,3 +504,14 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   `<data-extraction-rules>` root excluding every domain from `<cloud-backup>` and
   `<device-transfer>`. Android 11 and below keep `fullBackupContent="false"`, so no separate
   file. No CHANGELOG entry (not user-visible).
+- 2026-11-28 — Activity log grouped by run (`claude/activity-runs`): `LogEntry.runId` / `outcome`,
+  pure `activityItems()` (`ActivityItemsTest`, 6 tests), `RunTrigger` passed from the Bluetooth /
+  geofence receivers through the service intent (their own trigger lines and the controller's
+  "Trigger fired" line are gone). Home's Recent activity shows one expandable row per run. Messages
+  reworded: "Hyundai reported the lock command done." → "Lock sent."; "A newer cached status
+  reports locked." → "Locked. Hyundai confirmed it."; verify misses are INFO steps, not WARN;
+  "Skipped: X" → "Not locked: x"; "Lock attempt aborted" → "Lock cancelled: <plain reason>"; dry
+  run, verify-off, no-vehicle and status-retry lines plain. Tests updated, 2 controller tests
+  added; 269 green, lint clean. Also found (not a code issue): Android 16's notification
+  organizer had bundled our notifications into silent Promotions and left a system group summary
+  (`android.app.promotions`, badge on) that put a dot on the icon.

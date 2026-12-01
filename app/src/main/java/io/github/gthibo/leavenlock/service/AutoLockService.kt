@@ -16,6 +16,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import io.github.gthibo.leavenlock.data.settings.SettingsRepository
 import io.github.gthibo.leavenlock.domain.AutoLockController
+import io.github.gthibo.leavenlock.domain.RunTrigger
 import io.github.gthibo.leavenlock.domain.detection.DetectionState
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -152,7 +153,12 @@ class AutoLockService : Service() {
             }
         }
         startForegroundCompat(DetectionState.CONFIRMING, 0)
-        if (intent.action != ACTION_ALREADY_RUNNING) controller.onTriggerFired()
+        if (intent.action != ACTION_ALREADY_RUNNING) {
+            val trigger = intent.getStringExtra(EXTRA_TRIGGER)
+                ?.let { name -> RunTrigger.entries.firstOrNull { it.name == name } }
+                ?: RunTrigger.MANUAL
+            controller.onTriggerFired(trigger)
+        }
         observe()
         return if (watchMode) START_STICKY else START_NOT_STICKY
     }
@@ -290,8 +296,12 @@ class AutoLockService : Service() {
         const val ACTION_START_WATCH = "io.github.gthibo.leavenlock.START_WATCH"
         const val ACTION_STOP_WATCH = "io.github.gthibo.leavenlock.STOP_WATCH"
 
-        /** Fire a one-off evaluation (Bluetooth trigger / "Simulate leaving"). */
-        fun start(context: Context) = safeStart(context, null)
+        /** [RunTrigger] name: what started the run (its first Activity log line). */
+        private const val EXTRA_TRIGGER = "io.github.gthibo.leavenlock.TRIGGER"
+
+        /** Fire a one-off evaluation (Bluetooth / geofence trigger, or "Simulate leaving"). */
+        fun start(context: Context, trigger: RunTrigger = RunTrigger.MANUAL) =
+            safeStart(context, null, trigger)
 
         /** Begin persistent background watching (call when AutoLock is enabled). */
         fun startWatching(context: Context) = safeStart(context, ACTION_START_WATCH)
@@ -299,8 +309,11 @@ class AutoLockService : Service() {
         /** Stop persistent background watching (call when AutoLock is disabled). */
         fun stopWatching(context: Context) = safeStart(context, ACTION_STOP_WATCH)
 
-        private fun safeStart(context: Context, action: String?) {
-            val intent = Intent(context, AutoLockService::class.java).apply { action?.let { setAction(it) } }
+        private fun safeStart(context: Context, action: String?, trigger: RunTrigger? = null) {
+            val intent = Intent(context, AutoLockService::class.java).apply {
+                action?.let { setAction(it) }
+                trigger?.let { putExtra(EXTRA_TRIGGER, it.name) }
+            }
             try {
                 context.startForegroundService(intent)
             } catch (t: Throwable) {

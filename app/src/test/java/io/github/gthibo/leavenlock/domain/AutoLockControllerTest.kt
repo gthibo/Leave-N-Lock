@@ -195,7 +195,7 @@ class AutoLockControllerTest {
         assertNull(f.controller.state.value.lastLockAtEpochMs)
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("DRY RUN")
+                it.message.contains("Dry run:")
             }
         )
     }
@@ -227,7 +227,7 @@ class AutoLockControllerTest {
         assertNull(f.controller.state.value.lastLockAtEpochMs)
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("Watching is off")
+                it.message.contains("Lock cancelled: watching was turned off.")
             }
         )
     }
@@ -259,7 +259,7 @@ class AutoLockControllerTest {
         assertNull(f.controller.state.value.lastLockAtEpochMs)
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("Dry Run is selected")
+                it.message.contains("Lock cancelled: you switched to Dry run.")
             }
         )
         coVerify(exactly = 1) { f.cache.saveStatus(any(), any(), any()) }
@@ -384,9 +384,51 @@ class AutoLockControllerTest {
 
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("A newer cached status reports locked")
+                it.message.contains("Locked. Hyundai confirmed it.")
             }
         )
+    }
+
+    @Test
+    fun runLinesShareOneRunIdWithTheResultAsTheOutcome() = runTest {
+        val f = Fixture(backgroundScope)
+        var reads = 0
+        coEvery { f.client.status(any(), any()) } coAnswers {
+            reads++
+            if (reads == 1) f.unlocked(System.currentTimeMillis() - 10_000L)
+            else f.locked(System.currentTimeMillis() - 1_000L)
+        }
+
+        f.controller.onTriggerFired(RunTrigger.CAR_DISCONNECTED)
+        runCurrent()
+        advanceTimeBy(1_000)
+        runCurrent()
+
+        val entries = f.log.entries.value
+        assertTrue(entries.isNotEmpty())
+        assertEquals(1, entries.map { it.runId }.distinct().size)
+        assertNotNull(entries.first().runId)
+        // Oldest line names the trigger; the one outcome line is the result.
+        assertEquals(RunTrigger.CAR_DISCONNECTED.message, entries.last().message)
+        assertEquals(listOf("Locked. Hyundai confirmed it."), entries.filter { it.outcome }.map { it.message })
+        assertTrue(entries.none { it.message.contains("Trigger fired") })
+    }
+
+    @Test
+    fun cancelLineIsTheOutcomeOfTheRunItCancelled() = runTest {
+        val f = Fixture(backgroundScope)
+        coEvery { f.client.status(any(), any()) } returns f.unlocked()
+
+        f.controller.onTriggerFired()
+        runCurrent()
+        f.controller.cancel(reason = "Car Bluetooth reconnected")
+        runCurrent()
+
+        val entries = f.log.entries.value
+        val cancelled = entries.single { it.message == "Car Bluetooth reconnected — auto-lock cancelled." }
+        assertTrue(cancelled.outcome)
+        assertEquals(entries.last().runId, cancelled.runId)
+        assertNotNull(cancelled.runId)
     }
 
     @Test
@@ -421,7 +463,7 @@ class AutoLockControllerTest {
 
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("not newer than the pre-command snapshot")
+                it.message.contains("Hyundai hasn't updated since the lock was sent")
             }
         )
     }
@@ -458,7 +500,7 @@ class AutoLockControllerTest {
 
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("outside the allowed age")
+                it.message.contains("too old to confirm the lock")
             }
         )
     }
@@ -495,7 +537,7 @@ class AutoLockControllerTest {
 
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("outside the allowed age")
+                it.message.contains("too old to confirm the lock")
             }
         )
     }
@@ -626,7 +668,7 @@ class AutoLockControllerTest {
         assertNull(f.controller.state.value.lastLockAtEpochMs)
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("Skipped: A door is open.")
+                it.message.contains("Not locked: a door is open.")
             }
         )
     }
@@ -654,7 +696,7 @@ class AutoLockControllerTest {
         assertNull(f.controller.state.value.lastLockAtEpochMs)
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("Skipped: A window is open.")
+                it.message.contains("Not locked: a window is open.")
             }
         )
     }
@@ -803,7 +845,7 @@ class AutoLockControllerTest {
         coVerify(exactly = 1) { f.client.lock("test-vehicle") }
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("Lock retry 1 in")
+                it.message.contains("Retry 1 in")
             }
         )
 
@@ -1228,7 +1270,7 @@ class AutoLockControllerTest {
         assertNull(f.controller.state.value.lastLockAtEpochMs)
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("No vehicle selected; ignoring trigger.")
+                it.message.contains("No car selected, so nothing was locked.")
             }
         )
     }
@@ -1260,7 +1302,7 @@ class AutoLockControllerTest {
         assertPreLockAndCommandCached(f)
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("Verification is disabled. Not recording a confirmed lock.")
+                it.message.contains("lock check is off in Settings")
             }
         )
     }
@@ -1283,7 +1325,7 @@ class AutoLockControllerTest {
         assertEquals(DetectionState.ABORTED, f.controller.state.value.detection)
         assertNull(f.controller.state.value.lastLockAtEpochMs)
         assertTrue(
-            f.log.entries.value.any { it.message.contains("Selected vehicle changed") }
+            f.log.entries.value.any { it.message.contains("Lock cancelled: the selected car changed.") }
         )
     }
 
@@ -1305,7 +1347,7 @@ class AutoLockControllerTest {
         assertEquals(DetectionState.ABORTED, f.controller.state.value.detection)
         assertNull(f.controller.state.value.lastLockAtEpochMs)
         assertTrue(
-            f.log.entries.value.any { it.message.contains("Account changed") }
+            f.log.entries.value.any { it.message.contains("Lock cancelled: you signed in to a different account.") }
         )
     }
 
@@ -1327,7 +1369,7 @@ class AutoLockControllerTest {
         assertEquals(DetectionState.ABORTED, f.controller.state.value.detection)
         assertNull(f.controller.state.value.lastLockAtEpochMs)
         assertTrue(
-            f.log.entries.value.any { it.message.contains("Demo mode changed") }
+            f.log.entries.value.any { it.message.contains("Lock cancelled: demo mode changed.") }
         )
     }
 
@@ -1350,7 +1392,7 @@ class AutoLockControllerTest {
         assertEquals(DetectionState.ABORTED, f.controller.state.value.detection)
         assertNull(f.controller.state.value.lastLockAtEpochMs)
         assertTrue(
-            f.log.entries.value.any { it.message.contains("Open-door safeguard changed") }
+            f.log.entries.value.any { it.message.contains("Lock cancelled: the open-door setting changed.") }
         )
     }
 
@@ -1383,7 +1425,7 @@ class AutoLockControllerTest {
         // The command itself went through, so the card shows it; no confirmed lock is recorded.
         assertPreLockAndCommandCached(f)
         assertTrue(
-            f.log.entries.value.any { it.message.contains("Watching is off") }
+            f.log.entries.value.any { it.message.contains("Lock cancelled: watching was turned off.") }
         )
     }
 
@@ -1412,7 +1454,7 @@ class AutoLockControllerTest {
         assertEquals(DetectionState.ABORTED, f.controller.state.value.detection)
         assertNull(f.controller.state.value.lastLockAtEpochMs)
         assertTrue(
-            f.log.entries.value.any { it.message.contains("Watching is off") }
+            f.log.entries.value.any { it.message.contains("Lock cancelled: watching was turned off.") }
         )
     }
 
@@ -1799,7 +1841,7 @@ class AutoLockControllerTest {
         assertNull(f.controller.state.value.lastLockAtEpochMs)
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("Lock retry 1 in")
+                it.message.contains("Retry 1 in")
             }
         )
 
@@ -2118,7 +2160,7 @@ class AutoLockControllerTest {
         assertEquals(DetectionState.SKIPPED, f.controller.state.value.detection)
         coVerify(exactly = 0) { f.client.lock(any()) }
         assertTrue(
-            f.log.entries.value.any { it.message.contains("Skipped: Already locked.") }
+            f.log.entries.value.any { it.message.contains("Not locked: already locked.") }
         )
     }
 
@@ -2135,7 +2177,7 @@ class AutoLockControllerTest {
         assertEquals(DetectionState.SKIPPED, f.controller.state.value.detection)
         coVerify(exactly = 0) { f.client.lock(any()) }
         assertTrue(
-            f.log.entries.value.any { it.message.contains("Skipped: Engine running.") }
+            f.log.entries.value.any { it.message.contains("Not locked: engine running.") }
         )
     }
 
@@ -2167,7 +2209,7 @@ class AutoLockControllerTest {
         assertEquals(DetectionState.LOCKED, f.controller.state.value.detection)
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("Status read failed (try 1/3): Request timeout has expired — retrying in 2s.")
+                it.message.contains("Couldn't reach Hyundai for the car's status (try 1 of 3: Request timeout has expired). Trying again…")
             }
         )
     }
@@ -2196,7 +2238,7 @@ class AutoLockControllerTest {
         coVerify(exactly = 0) { f.client.lock(any()) }
         assertEquals(DetectionState.ERROR, f.controller.state.value.detection)
         assertTrue(
-            f.log.entries.value.any { it.message == "Could not read vehicle status: no answer within 15s" }
+            f.log.entries.value.any { it.message == "Could not read vehicle status: no answer within 15 s" }
         )
     }
 
