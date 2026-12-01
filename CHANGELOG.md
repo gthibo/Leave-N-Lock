@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- **Recent activity is shorter and easier to scan.** Home shows the last 5 auto-locks, each as one
+  line with its result ("Locked", "Already locked", "Cancelled") and a short reason under it. Tap
+  a row for its steps. Lock and unlock from the app are marked App.
+- **A new Activity screen.** "Full log" under Recent activity opens every entry, grouped by day
+  with a count for each day. Copy, Share and Clear are at the top.
+- **The activity log survives restarts.** It used to empty whenever Android stopped LEAVE/LOCK,
+  after an update or a reboot. It's now kept on the phone (the last 500 entries) and still never
+  leaves it.
 - **"Verify lock" describes what it does.** Its description said it sends another lock if the car
   still shows unlocked. It never does: it only asks Hyundai until the lock is confirmed.
 - **Lock and Unlock on Home stay put.** Lock is never greyed out when the car's status might be

@@ -10,6 +10,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import io.github.gthibo.leavenlock.ui.about.AboutScreen
+import io.github.gthibo.leavenlock.ui.activity.ActivityScreen
 import io.github.gthibo.leavenlock.ui.help.HelpScreen
 import io.github.gthibo.leavenlock.ui.home.HomeScreen
 import io.github.gthibo.leavenlock.ui.login.LoginScreen
@@ -25,6 +26,7 @@ object Routes {
     const val STATS = "stats"
     const val HELP = "help"
     const val ABOUT = "about"
+    const val ACTIVITY = "activity"
 }
 
 @Composable
@@ -59,7 +61,7 @@ private fun AppNavHost(
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenHelp = { navController.navigate(Routes.HELP) },
                 onOpenLogin = { navController.navigate(Routes.LOGIN) },
-                onOpenActivity = {},
+                onOpenActivity = { navController.navigate(Routes.ACTIVITY) },
                 unlockRequested = unlockRequested,
                 onUnlockRequestHandled = onUnlockRequestHandled,
             )
@@ -75,6 +77,9 @@ private fun AppNavHost(
         }
         composable(Routes.STATS) {
             StatsScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.ACTIVITY) {
+            ActivityScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.HELP) {
             HelpScreen(onBack = { navController.popBackStack() })
