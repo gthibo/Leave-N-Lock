@@ -1878,7 +1878,7 @@ class AutoLockControllerTest {
         val f = Fixture(backgroundScope)
         val now = System.currentTimeMillis()
         coEvery { f.client.status(any(), false) } returns f.locked(now - 24 * 60 * 60_000L)
-        coEvery { f.client.status(any(), true) } throws IllegalStateException("temporary 503")
+        coEvery { f.client.status(any(), true) } throws IllegalStateException("temporary 503 [url=https://x/details/me@example.com]")
 
         f.controller.onTriggerFired()
         runCurrent()
@@ -1897,7 +1897,8 @@ class AutoLockControllerTest {
         // Never "already secure": the car wasn't locked, and Home / the notification say why.
         assertEquals(DetectionState.NOT_LOCKED, f.controller.state.value.detection)
         assertEquals("vehicle status too old", f.controller.state.value.skipReason)
-        assertTrue(f.log.entries.value.any { it.message.contains("Couldn't get a live status: temporary 503") })
+        assertTrue(f.log.entries.value.any { it.message == "Couldn't get a live status (IllegalStateException)." })
+        assertTrue(f.log.entries.value.none { it.message.contains("me@example.com") })
     }
 
     @Test
@@ -2070,7 +2071,7 @@ class AutoLockControllerTest {
     @Test
     fun preLockStatusReadFailureErrorsAndSendsNoLock() = runTest {
         val f = Fixture(backgroundScope)
-        coEvery { f.client.status(any(), any()) } throws IllegalStateException("Test read failure")
+        coEvery { f.client.status(any(), any()) } throws IllegalStateException("Test read failure me@example.com")
 
         f.controller.onTriggerFired()
         runCurrent()
@@ -2087,7 +2088,7 @@ class AutoLockControllerTest {
         coVerify(exactly = 0) { f.cache.saveStatus(any(), any(), any()) }
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("Could not read vehicle status: Test read failure")
+                it.message.contains("Could not read vehicle status: IllegalStateException")
             }
         )
     }
@@ -2096,7 +2097,7 @@ class AutoLockControllerTest {
     fun unexpectedExceptionIsCaughtAndControllerStaysUsable() = runTest {
         val f = Fixture(backgroundScope)
         // This call sits outside the status-read safety net, so it exercises the catch-all.
-        coEvery { f.client.ensureFreshSession() } throws IllegalStateException("Test explosion")
+        coEvery { f.client.ensureFreshSession() } throws IllegalStateException("Test explosion me@example.com")
 
         f.controller.onTriggerFired()
         runCurrent()
@@ -2108,9 +2109,10 @@ class AutoLockControllerTest {
         coVerify(exactly = 0) { f.client.lock(any()) }
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("LEAVE/LOCK hit an error: Test explosion")
+                it.message == "LEAVE/LOCK hit an error (IllegalStateException)"
             }
         )
+        assertTrue(f.log.entries.value.none { it.message.contains("me@example.com") || it.message.contains("Test explosion") })
 
         // One bad run must not wedge the controller: the next trigger works normally.
         coEvery { f.client.ensureFreshSession() } returns true
@@ -2346,7 +2348,7 @@ class AutoLockControllerTest {
         coEvery { f.client.status(any(), any()) } coAnswers {
             reads++
             when (reads) {
-                1 -> throw IllegalStateException("Request timeout has expired")
+                1 -> throw IllegalStateException("Request timeout has expired [url=https://x/details/me@example.com]")
                 2 -> f.unlocked(preLockTime)
                 else -> f.locked(postLockTime)
             }
@@ -2363,7 +2365,7 @@ class AutoLockControllerTest {
         assertEquals(DetectionState.LOCKED, f.controller.state.value.detection)
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("Couldn't reach Hyundai for the car's status (try 1 of 3: Request timeout has expired). Trying again…")
+                it.message.contains("Couldn't reach Hyundai for the car's status (try 1 of 3: IllegalStateException). Trying again…")
             }
         )
     }

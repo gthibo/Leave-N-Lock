@@ -356,7 +356,7 @@ class AutoLockController @Inject constructor(
         } catch (t: Throwable) {
             android.util.Log.w("AutoLockController", "evaluation failed", t)
             failAndNotify(
-                "LEAVE/LOCK hit an error: ${t.message ?: t.javaClass.simpleName}", NOTICE_ERROR,
+                "LEAVE/LOCK hit an error (${t.javaClass.simpleName})", NOTICE_ERROR,
                 "Unexpected error", saidNotLocked = false,
             )
         } finally {
@@ -449,7 +449,7 @@ class AutoLockController @Inject constructor(
         } catch (c: kotlinx.coroutines.CancellationException) {
             throw c
         } catch (e: Exception) {
-            note(LogLevel.WARN, "Couldn't get a live status: ${e.message ?: e.javaClass.simpleName}.")
+            note(LogLevel.WARN, "Couldn't get a live status (${e.javaClass.simpleName}).")
             cached
         }
     }
@@ -467,6 +467,8 @@ class AutoLockController @Inject constructor(
         client: io.github.gthibo.leavenlock.data.bluelink.BlueLinkClient,
         vehicleId: String,
     ): io.github.gthibo.leavenlock.data.bluelink.model.VehicleStatus? {
+        // Exception class names only: a network error message carries the request URL, and
+        // vehicles() puts the account email in it. The Activity log is saved on the phone.
         var lastError = "unknown error"
         for (attempt in 1..STATUS_READ_ATTEMPTS) {
             try {
@@ -478,7 +480,7 @@ class AutoLockController @Inject constructor(
             } catch (c: kotlinx.coroutines.CancellationException) {
                 throw c
             } catch (e: Exception) {
-                lastError = e.message ?: e.javaClass.simpleName
+                lastError = e.javaClass.simpleName
             }
             if (attempt < STATUS_READ_ATTEMPTS) {
                 val pauseMs = 2_000L * attempt

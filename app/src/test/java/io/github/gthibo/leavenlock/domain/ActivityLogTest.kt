@@ -1,6 +1,7 @@
 package io.github.gthibo.leavenlock.domain
 
 import io.github.gthibo.leavenlock.testutil.FakeActivityLogStore
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -28,9 +29,14 @@ class ActivityLogTest {
 
     @Test
     fun linesAddedBeforeRestoreAreKept() = runTest {
-        val store = FakeActivityLogStore(listOf(entry(10), entry(5)))
+        val gate = CompletableDeferred<Unit>()
+        val store = FakeActivityLogStore(listOf(entry(10), entry(5))).also { it.loadGate = gate }
         val log = log(store)
+        advanceUntilIdle() // restore is now blocked inside load()
         log.add(LogLevel.INFO, "live")
+        advanceUntilIdle()
+        assertEquals(0, store.saveCount) // the save waits for the restore, so it can't overwrite it
+        gate.complete(Unit)
         advanceUntilIdle()
         assertEquals(3, log.entries.value.size)
         assertEquals("live", log.entries.value.first().message)
