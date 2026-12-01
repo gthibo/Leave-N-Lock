@@ -79,6 +79,13 @@ class AutoLockService : Service() {
         // A null intent means the system recreated us after a kill (START_STICKY). Resume watching
         // if it's still enabled — never treat this as a fresh "leaving" trigger.
         if (intent == null) {
+            // A sticky restart is a plain start (no foreground promise), so if Nearby devices was
+            // taken away meanwhile, just stop instead of crashing in startForeground.
+            if (!canWatch()) {
+                watchMode = false
+                stopSelf()
+                return START_NOT_STICKY
+            }
             startForegroundWatch()
             watchMode = true
             scope.launch {
@@ -315,7 +322,14 @@ class AutoLockService : Service() {
                 trigger?.let { putExtra(EXTRA_TRIGGER, it.name) }
             }
             try {
-                context.startForegroundService(intent)
+                when (serviceStart(action, Build.VERSION.SDK_INT, context.nearbyDevicesGranted())) {
+                    ServiceStart.FOREGROUND -> context.startForegroundService(intent)
+                    ServiceStart.STOP_ONLY -> context.stopService(intent)
+                    // Without Nearby devices the service can't go foreground (it would crash).
+                    // Settings keep the user's "on"; Home says why and resumes once it's allowed.
+                    ServiceStart.SKIP ->
+                        android.util.Log.w("AutoLockService", "Not started: Nearby devices isn't allowed")
+                }
             } catch (t: Throwable) {
                 // e.g. ForegroundServiceStartNotAllowedException when the OS blocks a background start.
                 android.util.Log.w("AutoLockService", "startForegroundService blocked: ${t.message}")
