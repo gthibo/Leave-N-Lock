@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LEAVE/LOCK: auto-lock for the Hyundai Ioniq 5 (BlueLink US)</title>
+<meta name="description" content="LEAVE/LOCK is a free, open-source Android app that locks your Hyundai Ioniq 5 through BlueLink (US) when you walk away and forget to. Unofficial, US only.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="LEAVE/LOCK: auto-lock for the Hyundai Ioniq 5">
+<meta property="og:description" content="A free Android app that locks your Ioniq 5 through BlueLink (US) when you walk away and forget to.">
+<meta property="og:url" content="https://leavelock.app/">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://leavelock.app/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/exo2_variable.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/fonts/instrument_sans_variable.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+  (function () {
+    var m = window.matchMedia("(prefers-color-scheme: dark)");
+    function set() { document.documentElement.setAttribute("data-theme", m.matches ? "dark" : "light"); }
+    set(); if (m.addEventListener) m.addEventListener("change", set);
+  })();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="LEAVE/LOCK home">
+      <img class="logo-light" src="assets/mark-compact-on-light.svg" alt="" width="26" height="31">
+      <img class="logo-dark" src="assets/mark-compact-on-dark.svg" alt="" width="26" height="31">
+      <span>LEAVE/LOCK</span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#safety">Safety</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#compat">Compatibility</a>
+      <a class="keep" href="#install">Install</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- Hero -->
+<section class="intro" id="top">
+  <div class="wrap">
+    <div class="hero-copy">
+      <p class="eyebrow">For the Hyundai Ioniq 5 · BlueLink (US) · Android</p>
+      <h1 class="h-xl">Walk away.<br>It locks.</h1>
+      <p class="lead">LEAVE/LOCK is a free, open-source Android app that locks your Ioniq 5 through BlueLink when you walk away and forget to. It waits until you have really left, checks the car first, and tells you if it couldn't lock.</p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="https://github.com/gthibo/Leave-N-Lock/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>
+          Download the APK
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/gthibo/Leave-N-Lock">View the source on GitHub</a>
+      </div>
+      <p class="fine"><span>Android 8.0 or later</span><span>Needs a BlueLink subscription with remote lock</span><span>Unofficial, not made by Hyundai</span></p>
+    </div>
+
+    <div class="panel hero status-card" role="img" aria-label="Example: an auto-lock run that ended with the car locked">
+      <div class="in">
+        <div class="top">
+          <p class="eyebrow">Auto-lock · example run</p>
+          <span class="px" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span>
+        </div>
+        <div>
+          <p class="status-word">Locked</p>
+          <p class="status-sub">The car confirmed the lock.</p>
+        </div>
+        <ol class="run">
+          <li><i class="amber"></i><span>Phone left the car's Bluetooth</span><time>6:41 PM</time></li>
+          <li><i></i><span>Walking detected</span><time>6:41 PM</time></li>
+          <li><i></i><span>Status checked: unlocked, engine off</span><time>6:42 PM</time></li>
+          <li><i></i><span>Lock sent and confirmed</span><time>6:42 PM</time></li>
+        </ol>
+        <p class="note">Shown for illustration. Timing depends on your settings and Hyundai's servers.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">How it works</p>
+      <h2 class="h-lg">Five checks between you and a locked car</h2>
+      <p class="lead">It runs in the background on your phone. There's no server in between: the app talks to Hyundai's BlueLink service directly.</p>
+    </div>
+    <ol class="steps">
+      <li class="panel md"><div class="in">
+        <span class="num">01 · Trigger</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg>
+        <h3 class="h-3">You leave the car</h3>
+        <p>Your phone disconnects from the car's Bluetooth, and a check starts.</p>
+      </div></li>
+      <li class="panel md"><div class="in">
+        <span class="num">02 · Confirm</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="4" y="16" width="4" height="4"/><rect x="16" y="4" width="4" height="4"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/></svg>
+        <h3 class="h-3">It makes sure you walked away</h3>
+        <p>Walking detection or a geofence (50–250 ft) confirms you really left, so it never locks with your phone still inside. Either one is enough.</p>
+      </div></li>
+      <li class="panel md"><div class="in">
+        <span class="num">03 · Grace</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><path d="M12 7v5l3 3"/></svg>
+        <h3 class="h-3">A short countdown</h3>
+        <p>You can cancel it from the notification if you're coming right back.</p>
+      </div></li>
+      <li class="panel md"><div class="in">
+        <span class="num">04 · Verify</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M3 17v-5l2.5-5h13l2.5 5v5H3zM3 12h18M6 17v2M18 17v2M6.5 14.5h2M15.5 14.5h2"/></svg>
+        <h3 class="h-3">It checks the car</h3>
+        <p>It goes on only if the status is recent, the car is unlocked, the engine is off and, by default, no door or window is open. If Hyundai's saved status is old, it asks the car directly.</p>
+      </div></li>
+      <li class="panel md"><div class="in">
+        <span class="num">05 · Lock</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/></svg>
+        <h3 class="h-3">Lock, then confirm</h3>
+        <p>It sends the BlueLink lock command and waits for the car to confirm it.</p>
+      </div></li>
+    </ol>
+
+    <div class="panel hero callout">
+      <div class="in">
+        <span class="px" aria-hidden="true"><i class="amber"></i><i></i><i></i></span>
+        <div>
+          <p class="eyebrow">No silent failures</p>
+          <p>If BlueLink can't be reached, you're signed out, or the lock is rejected, you get a notification saying the car was not locked.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Safety -->
+<section id="safety">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Safety first</p>
+      <h2 class="h-lg">It starts in Dry run. You decide when it's real.</h2>
+      <p class="lead">A new install never sends a real lock. Watch it work first, and switch to Armed when you trust it.</p>
+    </div>
+    <table class="modes">
+      <thead><tr><th scope="col">Mode</th><th scope="col">What it does</th></tr></thead>
+      <tbody>
+        <tr><td>Demo</td><td>A simulated car. No account or vehicle needed, so you can look around first.</td></tr>
+        <tr><td>Dry run <span class="tag">Default</span></td><td>Runs the whole flow but never sends a real lock. It logs “would have locked”.</td></tr>
+        <tr><td>Armed</td><td>Sends real lock commands.</td></tr>
+      </tbody>
+    </table>
+    <div class="two">
+      <div class="panel md feature"><div class="in">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/></svg>
+        <h3 class="h-3">It only ever locks on its own</h3>
+        <p>LEAVE/LOCK never unlocks automatically. Unlock is a button you press yourself, and it asks for your BlueLink PIN every time.</p>
+      </div></div>
+      <div class="panel md feature"><div class="in">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17v.5"/></svg>
+        <h3 class="h-3">It explains every skip</h3>
+        <p>When it decides not to lock (already locked, engine running, a door open, status too old) the activity log says why.</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Also does -->
+<section id="more">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Also in the app</p>
+      <h2 class="h-lg">The car at a glance</h2>
+    </div>
+    <div class="grid3">
+      <div class="panel md feature"><div class="in">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="3" y="7" width="16" height="10"/><path d="M19 10.5h2v3h-2"/><path d="M6 10v4M9 10v4M12 10v4"/></svg>
+        <h3 class="h-3">Car status</h3>
+        <p>Lock state, battery and range, and any open door, with the time the status was last updated.</p>
+      </div></div>
+      <div class="panel md feature"><div class="in">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></svg>
+        <h3 class="h-3">Lock from the home screen</h3>
+        <p>A widget shows the car's state and locks it in one tap. Unlocking from the widget still asks for your PIN in the app.</p>
+      </div></div>
+      <div class="panel md feature"><div class="in">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><rect x="10" y="8" width="4" height="4"/></svg>
+        <h3 class="h-3">Where you parked</h3>
+        <p>It can remember the spot when you leave the car and open it in your maps app.</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Privacy -->
+<section id="privacy">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Privacy &amp; security</p>
+      <h2 class="h-lg">Your phone talks to Hyundai. Nobody else.</h2>
+    </div>
+    <ul class="ticks">
+      <li><span>No analytics, no ads, no third-party servers. The only network calls go to Hyundai's BlueLink service (<code>api.telematics.hyundaiusa.com</code>).</span></li>
+      <li><span>Your BlueLink email, password and PIN are stored encrypted on the phone (AES-256-GCM, with the key held in the Android Keystore). They are never logged, never backed up, and only ever sent to Hyundai.</span></li>
+      <li><span>The password is kept because Hyundai's US sign-ins expire after about 30 minutes, and renewing them needs it.</span></li>
+      <li><span>Unencrypted traffic is blocked, and the sign-in screen blocks screenshots.</span></li>
+      <li><span>The code is open under the MIT licence, so anyone can check all of this.</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- Compatibility -->
+<section id="compat">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Compatibility</p>
+      <h2 class="h-lg">Built and tested on an Ioniq 5</h2>
+    </div>
+    <div class="compat">
+      <div class="panel md"><div class="in">
+        <span class="state"><i></i>Tested</span>
+        <h3 class="h-3">Hyundai Ioniq 5, US BlueLink</h3>
+        <p>The author's own car and account.</p>
+      </div></div>
+      <div class="panel md"><div class="in">
+        <span class="state maybe"><i></i>May also work</span>
+        <h3 class="h-3">Other BlueLink-enabled US Hyundais</h3>
+        <p>Ioniq 6, Ioniq 9, Kona Electric, Tucson, Santa Fe and others use the same US BlueLink service, but only the Ioniq 5 has been tried. If you test one, please <a href="https://github.com/gthibo/Leave-N-Lock/issues/new/choose">report it</a>, whether it works or not.</p>
+      </div></div>
+      <div class="panel md"><div class="in">
+        <span class="state no"><i></i>Not supported</span>
+        <h3 class="h-3">Kia, Genesis, and BlueLink outside the US</h3>
+        <p>They use different servers.</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Install -->
+<section id="install">
+  <div class="wrap install">
+    <div>
+      <div class="sec-head">
+        <p class="eyebrow">Get started</p>
+        <h2 class="h-lg">Install and try it safely</h2>
+      </div>
+      <ol>
+        <li><span>Download the APK from <a href="https://github.com/gthibo/Leave-N-Lock/releases/latest">GitHub Releases</a> and install it.</span></li>
+        <li><span>Allow the permissions it asks for: nearby devices (Bluetooth), notifications, location and physical activity.</span></li>
+        <li><span>Sign in with your BlueLink (US) email, password and PIN, or turn on <strong>Demo mode</strong> to look around first.</span></li>
+        <li><span>Pick your car, then pick its Bluetooth connection in Settings.</span></li>
+        <li><span>Leave <strong>Dry run</strong> on and tap <strong>Simulate leaving</strong> to watch the whole flow. Then do a real walk-away test or two, still in Dry run.</span></li>
+        <li><span>When you trust it, switch to <strong>Armed</strong>.</span></li>
+        <li><span>Allow location all the time and turn off battery optimisation for LEAVE/LOCK, or Android may stop it in the background.</span></li>
+      </ol>
+    </div>
+    <div class="panel req"><div class="in">
+      <p class="eyebrow">What you need</p>
+      <dl>
+        <div><dt>Phone</dt><dd>Android 8.0 or later</dd></div>
+        <div><dt>Car</dt><dd>A Hyundai with US BlueLink (tested on the Ioniq 5)</dd></div>
+        <div><dt>Subscription</dt><dd>An active BlueLink plan that includes remote lock</dd></div>
+        <div><dt>Price</dt><dd>Free and open source (MIT)</dd></div>
+      </dl>
+      <a class="btn btn-primary" href="https://github.com/gthibo/Leave-N-Lock/releases/latest">Download the APK</a>
+      <p class="small">The app isn't on Google Play. It's installed from GitHub, where every release lists its changes.</p>
+    </div></div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <h2>Unofficial</h2>
+        <p>LEAVE/LOCK is not affiliated with, endorsed by, or supported by Hyundai Motor America. The BlueLink API it uses is reverse-engineered and can change or be rate-limited at any time. It controls a real vehicle: use it responsibly and at your own risk.</p>
+      </div>
+      <div>
+        <h2>Credits</h2>
+        <ul>
+          <li>Fork of <a href="https://github.com/Vel-San/i5-AutoLock">i5-AutoLock</a> by Vel-San, whose app and detection engine it builds on.</li>
+          <li>US BlueLink client based on <a href="https://github.com/Hyundai-Kia-Connect/hyundai_kia_connect_api">hyundai_kia_connect_api</a> and <a href="https://github.com/Hacksore/bluelinky">bluelinky</a>.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Project</h2>
+        <ul>
+          <li><a href="https://github.com/gthibo/Leave-N-Lock">Source code</a></li>
+          <li><a href="https://github.com/gthibo/Leave-N-Lock/releases">Releases and changelog</a></li>
+          <li><a href="https://github.com/gthibo/Leave-N-Lock/issues">Report a problem</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="legal">
+      <p>“Hyundai”, “Ioniq” and “BlueLink” are trademarks of their owners and are used here only to describe compatibility.</p>
+      <p>MIT licence. Original copyright © 2026 Vel-San; modifications © 2026 gthibo. This site has no cookies or tracking.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
