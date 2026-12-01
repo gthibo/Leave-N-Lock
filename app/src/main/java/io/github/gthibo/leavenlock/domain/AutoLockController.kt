@@ -64,23 +64,29 @@ class AutoLockController @Inject constructor(
     @Volatile private var skipGrace = false
     // Set when a walk-away signal (Activity Recognition or geofence) confirms you left the car.
     @Volatile private var walkAwayConfirmed = false
+    // Groups this run's Activity log lines (Home shows one row per run). Null between runs.
+    @Volatile private var runId: Long? = null
 
-    /** Bluetooth (or manual) trigger: begin an evaluation. */
-    fun onTriggerFired() {
+    /** A step of the current run. [outcome] marks the line that says how the run ended. */
+    private fun note(level: LogLevel, message: String, outcome: Boolean = false, id: Long? = runId) =
+        log.add(level, message, runId = id, outcome = outcome)
+
+    /** Bluetooth, geofence or manual trigger: begin an evaluation. */
+    fun onTriggerFired(trigger: RunTrigger = RunTrigger.MANUAL) {
         runJob?.cancel()
-        runJob = scope.launch { runEvaluation() }
+        runJob = scope.launch { runEvaluation(trigger) }
     }
 
     /** Skip the remaining grace period and lock immediately (notification "Lock now"). */
     fun lockNow() {
         skipGrace = true
-        if (runJob?.isActive != true) onTriggerFired()
+        if (runJob?.isActive != true) onTriggerFired(RunTrigger.LOCK_NOW)
     }
 
     fun onWalkingConfirmed() = scope.launch {
         // Say why a run went ahead (the geofence logs its own line); once per run, only mid-run.
         if (_state.value.detection == DetectionState.CONFIRMING && !walkAwayConfirmed) {
-            log.add(LogLevel.INFO, "Walking detected — confirmed you left.")
+            note(LogLevel.INFO, "Walking detected — confirmed you left.")
         }
         walkAwayConfirmed = true
         machine?.let { advance(it.next(_state.value.detection, DetectionEvent.WalkingConfirmed)) }
@@ -97,19 +103,24 @@ class AutoLockController @Inject constructor(
      */
     fun cancel(reason: String? = null) {
         val wasRunning = runJob?.isActive == true
+        val id = runId // read before cancelling: the run clears it as it ends
         runJob?.cancel()
         // Car Bluetooth reconnected (or the user cancelled): this wasn't a parking spot.
         parkedJob?.cancel()
-        if (wasRunning && reason != null) log.add(LogLevel.INFO, "$reason — auto-lock cancelled.")
+        if (wasRunning && reason != null) {
+            note(LogLevel.INFO, "$reason — auto-lock cancelled.", outcome = true, id = id)
+        }
         machine?.let { advance(it.next(_state.value.detection, DetectionEvent.UserCancelled)) }
         _state.value = _state.value.copy(detection = DetectionState.ABORTED, graceRemaining = 0)
     }
 
     /** Saves where the car parked (phone location at car Bluetooth disconnect). Never throws. */
-    private suspend fun rememberParkedSpot() {
+    private suspend fun rememberParkedSpot(id: Long?) {
+        // Runs beside the evaluation and can outlast it, so it logs under the run it started in.
+        fun note(level: LogLevel, message: String) = log.add(level, message, runId = id)
         try {
             if (!locationHelper.hasPreciseLocation()) {
-                log.add(
+                note(
                     LogLevel.WARN,
                     "Location is set to approximate, so the parked spot may be far off. " +
                         "Turn on \"Use precise location\" for LEAVE/LOCK.",
@@ -118,12 +129,12 @@ class AutoLockController @Inject constructor(
             val place = locationHelper.currentParkedPlace()
             if (place != null) {
                 settingsRepo.update { it.copy(parkedLabel = place.label, parkedLat = place.lat, parkedLng = place.lng) }
-                place.label?.let { log.add(LogLevel.INFO, "Parked near $it.") }
+                place.label?.let { note(LogLevel.INFO, "Parked near $it.") }
             } else {
                 // Usually background location ("Allow all the time") is missing. Clear the old
                 // spot so the status card doesn't point at where the car used to be.
                 settingsRepo.update { it.copy(parkedLabel = null, parkedLat = null, parkedLng = null) }
-                log.add(
+                note(
                     LogLevel.WARN,
                     "Couldn't get your location, so the parked spot wasn't saved. " +
                         "Check that location is set to \"Allow all the time\".",
@@ -132,25 +143,28 @@ class AutoLockController @Inject constructor(
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            log.add(LogLevel.WARN, "Couldn't save the parked spot (${e.javaClass.simpleName}).")
+            note(LogLevel.WARN, "Couldn't save the parked spot (${e.javaClass.simpleName}).")
         }
     }
 
     /** Manual "run now" for testing from the UI. */
-    fun runNow() = onTriggerFired()
+    fun runNow() = onTriggerFired(RunTrigger.MANUAL)
 
-    private suspend fun runEvaluation() = mutex.withLock {
+    private suspend fun runEvaluation(trigger: RunTrigger) = mutex.withLock {
+        val id = clock()
+        runId = id
         try {
         skipGrace = false
         walkAwayConfirmed = false
+        note(LogLevel.INFO, trigger.message)
         val settings = settingsRepo.settings.first()
         if (settings.vehicleId == null) {
-            log.add(LogLevel.WARN, "No vehicle selected; ignoring trigger.")
+            note(LogLevel.WARN, "No car selected, so nothing was locked. Pick one in Settings.", outcome = true)
             return
         }
         // Demo mode reads and "locks" a fake car; say so, or the log reads like a real run.
         if (settings.demoMode) {
-            log.add(LogLevel.INFO, "Demo mode is on: using a simulated car, not your real one.")
+            note(LogLevel.INFO, "Demo mode is on: using a simulated car, not your real one.")
         }
         // Respect the optional active-hours schedule.
         val nowMinutes = java.util.Calendar.getInstance().let {
@@ -159,30 +173,30 @@ class AutoLockController @Inject constructor(
         }
         if (!settings.isWithinSchedule(nowMinutes)) {
             notLocked("outside active hours")
-            log.add(LogLevel.INFO, "Outside active hours — not locking.")
+            note(LogLevel.INFO, "Outside active hours — not locking.", outcome = true)
             return
         }
         // Optionally remember where the car parked. Runs beside the evaluation: it can wait up to
         // ~20 s for a GPS fix, which must not hold up the confirm window or the lock.
         if (settings.rememberParkedLocation) {
             parkedJob?.cancel()
-            parkedJob = scope.launch { rememberParkedSpot() }
+            parkedJob = scope.launch { rememberParkedSpot(id) }
         }
         // "Require walk-away confirmation" with both signals off: nothing can confirm, and locking
         // on Bluetooth alone is exactly what the setting rules out. Skip, and say why.
         if (settings.requireWalkAwayConfirmation && !settings.useActivityRecognition && !settings.useGeofence) {
             notLocked("nothing can confirm you left")
-            log.add(
+            note(
                 LogLevel.WARN,
                 "\"Require walk-away confirmation\" is on, but walking detection and the geofence are " +
                     "both off, so nothing can confirm you left — not locking. Turn one on in Settings.",
+                outcome = true,
             )
             postWalkAwaySkip(settings, refreshStatusAfterSkip(settings))
             return
         }
         val sm = LockStateMachine(settings).also { machine = it }
         advance(sm.next(DetectionState.IDLE, DetectionEvent.CarBluetoothDisconnected))
-        log.add(LogLevel.INFO, "Trigger fired — evaluating whether you left the car.")
 
         // Wait until confirmation signals promote us to GRACE (or abort/timeout).
         // Geofence confirmation: capture where the car is now, then watch for you walking beyond the
@@ -190,7 +204,7 @@ class AutoLockController @Inject constructor(
         val geoStart: android.location.Location? =
             if (settings.useGeofence) locationHelper.currentLocation() else null
         if (settings.useGeofence && geoStart == null) {
-            log.add(
+            note(
                 LogLevel.WARN,
                 "Geofence check skipped: no location. Check that location is set to \"Allow all the time\".",
             )
@@ -208,7 +222,7 @@ class AutoLockController @Inject constructor(
                 // lock on the Bluetooth signal alone — skip. Otherwise proceed on BT.
                 if (settings.requireWalkAwayConfirmation && !walkAwayConfirmed) {
                     notLocked("didn't confirm you walked away")
-                    log.add(LogLevel.INFO, "No walk-away confirmation within the window — not locking.")
+                    note(LogLevel.INFO, "No walk-away confirmation within the window — not locking.", outcome = true)
                     val now = refreshStatusAfterSkip(settings)
                     // Require-confirmation can leave the car unlocked on purpose; never silently.
                     val freshlyLocked = now != null && LockPolicy.isFresh(now, clock()) &&
@@ -225,7 +239,7 @@ class AutoLockController @Inject constructor(
                 val here = locationHelper.currentLocation(gpsWaitMs = GEO_POLL_GPS_WAIT_MS)
                 if (here != null && geoStart.distanceTo(here) >= settings.geofenceRadiusMeters) {
                     beyondGeofence = true
-                    log.add(LogLevel.INFO, "Moved beyond the geofence — confirmed you left.")
+                    note(LogLevel.INFO, "Moved beyond the geofence — confirmed you left.")
                     walkAwayConfirmed = true
                     machine?.let { advance(it.next(_state.value.detection, DetectionEvent.MovedBeyondGeofence)) }
                 }
@@ -233,14 +247,14 @@ class AutoLockController @Inject constructor(
             delay(250)
         }
         if (_state.value.detection == DetectionState.ABORTED) {
-            log.add(LogLevel.INFO, "Aborted before grace period.")
+            note(LogLevel.INFO, "Auto-lock cancelled.", outcome = true)
             return
         }
 
         // Grace countdown, cancellable if the user returns (job cancelled).
         for (remaining in settings.graceSeconds downTo 1) {
             if (skipGrace) {
-                log.add(LogLevel.INFO, "Lock now requested — skipping the wait.")
+                note(LogLevel.INFO, "Lock now requested — skipping the wait.")
                 break
             }
             _state.value = _state.value.copy(detection = DetectionState.GRACE, graceRemaining = remaining)
@@ -284,22 +298,22 @@ class AutoLockController @Inject constructor(
                         _state.value = _state.value.copy(detection = DetectionState.NOT_LOCKED_OPEN, graceRemaining = 0)
                     else -> notLocked(decision.reason.replaceFirstChar { it.lowercase() })
                 }
-                log.add(LogLevel.INFO, "Skipped: ${decision.reason}.")
+                note(LogLevel.INFO, skipLogLine(decision.reason), outcome = true)
                 maybePostDeparture(settings, status, locked = false, skipReason = decision.reason)
             }
             LockDecision.Lock -> {
                 if (settings.requireConfirmationBeforeLock) {
                     _state.value = _state.value.copy(detection = DetectionState.AWAITING_CONFIRM)
-                    log.add(LogLevel.INFO, "Waiting for you to confirm the lock…")
+                    note(LogLevel.INFO, "Waiting for you to confirm the lock…")
                     val deadline = clock() + CONFIRM_LOCK_TIMEOUT_MS
                     // "Lock now" (notification/UI) flips skipGrace to confirm.
                     while (!skipGrace && clock() < deadline) delay(250)
                     if (!skipGrace) {
                         _state.value = _state.value.copy(detection = DetectionState.ABORTED, graceRemaining = 0)
-                        log.add(LogLevel.INFO, "Lock not confirmed in time — aborted.")
+                        note(LogLevel.INFO, "Lock not confirmed in time — aborted.", outcome = true)
                         return
                     }
-                    log.add(LogLevel.SUCCESS, "Lock confirmed.")
+                    note(LogLevel.SUCCESS, "Lock confirmed.")
                 }
                 performLock(settings, client, status)
             }
@@ -309,6 +323,8 @@ class AutoLockController @Inject constructor(
         } catch (t: Throwable) {
             android.util.Log.w("AutoLockController", "evaluation failed", t)
             failAndNotify("LEAVE/LOCK hit an error: ${t.message ?: t.javaClass.simpleName}", NOTICE_ERROR, saidNotLocked = false)
+        } finally {
+            if (runId == id) runId = null
         }
     }
 
@@ -342,6 +358,11 @@ class AutoLockController @Inject constructor(
             null
         }
     }
+
+    /** The outcome line for a [LockDecision.Skip]: "Already locked." or "Not locked: <reason>.". */
+    private fun skipLogLine(reason: String): String =
+        if (reason == "Already locked") "Already locked. Nothing to do."
+        else "Not locked: ${reason.replaceFirstChar { it.lowercase() }}."
 
     /** Ends the run NOT_LOCKED: the car wasn't locked, and [reason] says why (Home, notification). */
     private fun notLocked(reason: String) {
@@ -381,18 +402,18 @@ class AutoLockController @Inject constructor(
         cached: io.github.gthibo.leavenlock.data.bluelink.model.VehicleStatus,
     ): io.github.gthibo.leavenlock.data.bluelink.model.VehicleStatus {
         val age = if (cached.timestamp > 0L) " (last report ${formatAge(clock() - cached.timestamp)} ago)" else ""
-        log.add(LogLevel.INFO, "Hyundai's saved status is out of date$age — asking the car directly…")
+        note(LogLevel.INFO, "Hyundai's saved status is out of date$age — asking the car directly…")
         return try {
             kotlinx.coroutines.withTimeout(LIVE_STATUS_TIMEOUT_MS) {
                 client.status(vehicleId, forceRefresh = true)
             }
         } catch (timeout: kotlinx.coroutines.TimeoutCancellationException) {
-            log.add(LogLevel.WARN, "The car didn't answer within ${LIVE_STATUS_TIMEOUT_MS / 1000}s.")
+            note(LogLevel.WARN, "The car didn't answer within ${LIVE_STATUS_TIMEOUT_MS / 1000}s.")
             cached
         } catch (c: kotlinx.coroutines.CancellationException) {
             throw c
         } catch (e: Exception) {
-            log.add(LogLevel.WARN, "Couldn't get a live status: ${e.message ?: e.javaClass.simpleName}.")
+            note(LogLevel.WARN, "Couldn't get a live status: ${e.message ?: e.javaClass.simpleName}.")
             cached
         }
     }
@@ -417,7 +438,7 @@ class AutoLockController @Inject constructor(
                     client.status(vehicleId, forceRefresh = false)
                 }
             } catch (timeout: kotlinx.coroutines.TimeoutCancellationException) {
-                lastError = "no answer within ${STATUS_READ_TIMEOUT_MS / 1000}s"
+                lastError = "no answer within ${STATUS_READ_TIMEOUT_MS / 1000} s"
             } catch (c: kotlinx.coroutines.CancellationException) {
                 throw c
             } catch (e: Exception) {
@@ -425,9 +446,10 @@ class AutoLockController @Inject constructor(
             }
             if (attempt < STATUS_READ_ATTEMPTS) {
                 val pauseMs = 2_000L * attempt
-                log.add(
+                note(
                     LogLevel.INFO,
-                    "Status read failed (try $attempt/$STATUS_READ_ATTEMPTS): $lastError — retrying in ${pauseMs / 1000}s.",
+                    "Couldn't reach Hyundai for the car's status (try $attempt of $STATUS_READ_ATTEMPTS: " +
+                        "$lastError). Trying again…",
                 )
                 delay(pauseMs)
             }
@@ -442,22 +464,22 @@ class AutoLockController @Inject constructor(
 
         val reason = when {
             !current.enabled ->
-                "Watching is off"
+                "watching was turned off"
 
             current.runMode != RunMode.ARMED ->
-                "Dry Run is selected"
+                "you switched to Dry run"
 
             current.vehicleId != original.vehicleId ->
-                "Selected vehicle changed"
+                "the selected car changed"
 
             current.accountEmail != original.accountEmail ->
-                "Account changed"
+                "you signed in to a different account"
 
             current.demoMode != original.demoMode ->
-                "Demo mode changed"
+                "demo mode changed"
 
             current.dontLockIfOpen != original.dontLockIfOpen ->
-                "Open-door safeguard changed"
+                "the open-door setting changed"
 
             else -> null
         }
@@ -468,7 +490,7 @@ class AutoLockController @Inject constructor(
             detection = DetectionState.ABORTED,
             graceRemaining = 0,
         )
-        log.add(LogLevel.WARN, "Lock attempt aborted: $reason.")
+        note(LogLevel.WARN, "Lock cancelled: $reason.", outcome = true)
         return false
     }
     private suspend fun performLock(
@@ -478,10 +500,7 @@ class AutoLockController @Inject constructor(
     ) {
         _state.value = _state.value.copy(detection = DetectionState.LOCKING)
         if (settings.runMode == RunMode.DRY_RUN) {
-            log.add(
-                LogLevel.INFO,
-                "DRY RUN: would attempt to lock. No command sent; lock state unchanged."
-            )
+            note(LogLevel.INFO, "Dry run: would have locked now. Nothing sent.", outcome = true)
             notLocked("Dry run, no lock sent")
             return
         }
@@ -498,7 +517,7 @@ class AutoLockController @Inject constructor(
             attempt++
             when (val result = client.lock(settings.vehicleId!!)) {
                 is CommandResult.Success -> {
-                    log.add(LogLevel.INFO, "Hyundai reported the lock command done.")
+                    note(LogLevel.INFO, "Lock sent.")
                     // Show it on the Home card, widget and notification now, like a manual lock.
                     // Hyundai's cached status lags by minutes; the cache keeps older reads from
                     // flipping it back (CachedStatus.after).
@@ -517,9 +536,10 @@ class AutoLockController @Inject constructor(
                             detection = DetectionState.SENT_UNVERIFIED,
                             graceRemaining = 0,
                         )
-                        log.add(
+                        note(
                             LogLevel.WARN,
-                            "Verification is disabled. Not recording a confirmed lock."
+                            "Lock sent. Not checked (lock check is off in Settings).",
+                            outcome = true,
                         )
                         return
                     }
@@ -529,9 +549,10 @@ class AutoLockController @Inject constructor(
                     if (!confirmed) {
                         // Hyundai said the command finished, so this is "sent, not verified", not an error.
                         _state.value = _state.value.copy(detection = DetectionState.SENT_UNVERIFIED, graceRemaining = 0)
-                        log.add(
+                        note(
                             LogLevel.WARN,
-                            "Hyundai's status hasn't confirmed the lock yet. No extra command sent."
+                            "Lock sent, but Hyundai hasn't confirmed it. Check the car.",
+                            outcome = true,
                         )
                         maybePostDeparture(settings, status, locked = false, notConfirmed = true)
                         return
@@ -540,10 +561,7 @@ class AutoLockController @Inject constructor(
                     if (!commandStillAllowed(settings)) return
 
                     onLocked(settings, status)
-                    log.add(
-                        LogLevel.SUCCESS,
-                        "Confirmed: the car now reports locked."
-                    )
+                    note(LogLevel.SUCCESS, "Locked. Hyundai confirmed it.", outcome = true)
                     maybePostDeparture(settings, status, locked = true)
                     return
                 }
@@ -559,7 +577,7 @@ class AutoLockController @Inject constructor(
                         maybePostDeparture(settings, status, locked = false, skipReason = reason)
                         return
                     }
-                    log.add(LogLevel.INFO, "Lock retry $attempt in ${backoffMs / 1000}s (car may be asleep)…")
+                    note(LogLevel.INFO, "Lock didn't go through. Retry $attempt in ${backoffMs / 1000} s (the car may be asleep)…")
                     delay(backoffMs)
                     backoffMs = (backoffMs * 2).coerceAtMost(120_000L)
                 }
@@ -598,12 +616,12 @@ class AutoLockController @Inject constructor(
     ): Boolean {
         for (attempt in 1..VERIFY_ATTEMPTS) {
             if (attempt > 1) {
-                log.add(LogLevel.INFO, "Checking the lock again in ${VERIFY_PAUSE_MS / 1000}s (try $attempt/$VERIFY_ATTEMPTS)…")
+                note(LogLevel.INFO, "Checking again in ${VERIFY_PAUSE_MS / 1000} s (check $attempt of $VERIFY_ATTEMPTS)…")
                 delay(VERIFY_PAUSE_MS)
             }
             if (verifyLockedOnce(settings, client, status)) return true
         }
-        log.add(LogLevel.INFO, "Asking the car directly for a live status…")
+        note(LogLevel.INFO, "Asking the car directly for a live status…")
         return verifyLockedOnce(settings, client, status, live = true)
     }
 
@@ -621,10 +639,7 @@ class AutoLockController @Inject constructor(
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            log.add(
-                LogLevel.WARN,
-                "Lock command succeeded, but status could not be read."
-            )
+            note(LogLevel.INFO, "Couldn't read the car's status to check the lock.")
             return false
         }
 
@@ -632,10 +647,7 @@ class AutoLockController @Inject constructor(
             check.lockState !=
             io.github.gthibo.leavenlock.data.bluelink.model.LockState.LOCKED
         ) {
-            log.add(
-                LogLevel.WARN,
-                "Lock command succeeded, but cached status does not confirm locked. No extra command sent."
-            )
+            note(LogLevel.INFO, "Hyundai doesn't show it locked yet.")
             return false
         }
 
@@ -646,19 +658,13 @@ class AutoLockController @Inject constructor(
             check.timestamp > now ||
             now - check.timestamp > 5 * 60_000L
         ) {
-            log.add(
-                LogLevel.WARN,
-                "Cached status says locked, but its timestamp is unknown or outside the allowed age."
-            )
+            note(LogLevel.INFO, "Hyundai's status is too old to confirm the lock.")
             return false
         }
 
         // Require a newer snapshot than the pre-command status.
         if (check.timestamp <= status.timestamp) {
-            log.add(
-                LogLevel.WARN,
-                "Cached status says locked, but it is not newer than the pre-command snapshot."
-            )
+            note(LogLevel.INFO, "Hyundai hasn't updated since the lock was sent.")
             return false
         }
 
@@ -721,7 +727,7 @@ class AutoLockController @Inject constructor(
     }
 
     private fun fail(message: String) {
-        log.add(LogLevel.ERROR, message)
+        note(LogLevel.ERROR, message, outcome = true)
         _state.value = _state.value.copy(detection = DetectionState.ERROR, graceRemaining = 0)
     }
 

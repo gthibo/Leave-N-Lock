@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- **Recent activity shows one line per auto-lock.** Each auto-lock now takes one row on Home with
+  its result ("Locked. Hyundai confirmed it.", "Not locked: a door is open.", …). Tap a row to see
+  its steps. The full log is still under Stats → Activity log.
+- **Plainer activity messages.** A normal lock no longer logs two "done" lines or yellow warnings
+  while Hyundai's status catches up. Messages now say what happened in plain words, for example
+  "Lock sent." and "Lock cancelled: you switched to Dry run."
 - **Permissions are asked one at a time, with the reason.** On first launch, LEAVE/LOCK used to
   ask for four permissions before the welcome screens, with one line about each, and wouldn't
   open until you allowed them all. Now the welcome screens come first. Each permission then gets
