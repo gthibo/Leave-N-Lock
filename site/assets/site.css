@@ -171,3 +171,15 @@ code { font: var(--text-data); background: var(--surface-sunken); padding: 1px 5
 @media (max-width: 799px) { .site-foot .cols { grid-template-columns: 1fr; } }
 
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+/* Phone frame around real app screenshots (personal details replaced with placeholders). */
+.phone { margin: 0; justify-self: center; width: min(100%, 320px); background: #0e1012; padding: 10px; border-radius: 40px; border: 1px solid var(--line-strong); position: relative; }
+.phone::before { content: ""; position: absolute; top: 24px; left: 50%; width: 12px; height: 12px; margin-left: -6px; background: #050607; border-radius: 50%; }
+.phone img { width: 100%; height: auto; border-radius: 30px; }
+.phone-hero { width: min(100%, 340px); }
+.split { display: grid; grid-template-columns: 1fr auto; gap: var(--space-7); align-items: start; }
+.split .phone { width: 300px; }
+.split-main { display: grid; gap: var(--grid-gutter); align-content: start; }
+.split-main .two { margin-top: 0; }
+.stack { display: grid; gap: var(--grid-gutter); }
+@media (max-width: 899px) { .split { grid-template-columns: 1fr; } .split .phone { width: min(100%, 300px); } }

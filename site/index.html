@@ -14,6 +14,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/exo2_variable.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="assets/fonts/instrument_sans_variable.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/screens/home.webp" as="image">
 <link rel="stylesheet" href="assets/tokens.css">
 <link rel="stylesheet" href="assets/site.css">
 <script>
@@ -63,25 +64,9 @@
       <p class="fine"><span>Android 8.0 or later</span><span>Needs a BlueLink subscription with remote lock</span><span>Unofficial, not made by Hyundai</span></p>
     </div>
 
-    <div class="panel hero status-card" role="img" aria-label="Example: an auto-lock run that ended with the car locked">
-      <div class="in">
-        <div class="top">
-          <p class="eyebrow">Auto-lock · example run</p>
-          <span class="px" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span>
-        </div>
-        <div>
-          <p class="status-word">Locked</p>
-          <p class="status-sub">The car confirmed the lock.</p>
-        </div>
-        <ol class="run">
-          <li><i class="amber"></i><span>Phone left the car's Bluetooth</span><time>6:41 PM</time></li>
-          <li><i></i><span>Walking detected</span><time>6:41 PM</time></li>
-          <li><i></i><span>Status checked: unlocked, engine off</span><time>6:42 PM</time></li>
-          <li><i></i><span>Lock sent and confirmed</span><time>6:42 PM</time></li>
-        </ol>
-        <p class="note">Shown for illustration. Timing depends on your settings and Hyundai's servers.</p>
-      </div>
-    </div>
+    <figure class="phone phone-hero">
+      <img src="assets/screens/home.webp" width="864" height="1818" alt="LEAVE/LOCK Home screen: system status Watching, armed, and the car Locked with 91% battery and 214 miles of range.">
+    </figure>
   </div>
 </section>
 
@@ -146,25 +131,32 @@
       <h2 class="h-lg">It starts in Dry run. You decide when it's real.</h2>
       <p class="lead">A new install never sends a real lock. Watch it work first, and switch to Armed when you trust it.</p>
     </div>
-    <table class="modes">
-      <thead><tr><th scope="col">Mode</th><th scope="col">What it does</th></tr></thead>
-      <tbody>
-        <tr><td>Demo</td><td>A simulated car. No account or vehicle needed, so you can look around first.</td></tr>
-        <tr><td>Dry run <span class="tag">Default</span></td><td>Runs the whole flow but never sends a real lock. It logs “would have locked”.</td></tr>
-        <tr><td>Armed</td><td>Sends real lock commands.</td></tr>
-      </tbody>
-    </table>
-    <div class="two">
-      <div class="panel md feature"><div class="in">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/></svg>
-        <h3 class="h-3">It only ever locks on its own</h3>
-        <p>LEAVE/LOCK never unlocks automatically. Unlock is a button you press yourself, and it asks for your BlueLink PIN every time.</p>
-      </div></div>
-      <div class="panel md feature"><div class="in">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17v.5"/></svg>
-        <h3 class="h-3">It explains every skip</h3>
-        <p>When it decides not to lock (already locked, engine running, a door open, status too old) the activity log says why.</p>
-      </div></div>
+    <div class="split">
+      <div class="split-main">
+        <table class="modes">
+          <thead><tr><th scope="col">Mode</th><th scope="col">What it does</th></tr></thead>
+          <tbody>
+            <tr><td>Demo</td><td>A simulated car. No account or vehicle needed, so you can look around first.</td></tr>
+            <tr><td>Dry run <span class="tag">Default</span></td><td>Runs the whole flow but never sends a real lock. It logs “would have locked”.</td></tr>
+            <tr><td>Armed</td><td>Sends real lock commands.</td></tr>
+          </tbody>
+        </table>
+        <div class="two">
+          <div class="panel md feature"><div class="in">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/></svg>
+            <h3 class="h-3">It only ever locks on its own</h3>
+            <p>LEAVE/LOCK never unlocks automatically. Unlock is a button you press yourself, and it asks for your BlueLink PIN every time.</p>
+          </div></div>
+          <div class="panel md feature"><div class="in">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17v.5"/></svg>
+            <h3 class="h-3">It explains every skip</h3>
+            <p>When it decides not to lock (already locked, engine running, a door open, status too old) the activity log says why.</p>
+          </div></div>
+        </div>
+      </div>
+      <figure class="phone">
+        <img src="assets/screens/settings.webp" width="864" height="1818" alt="LEAVE/LOCK Settings: Safety section with Demo mode, Dry run and Armed, and Confirm before locking." loading="lazy">
+      </figure>
     </div>
   </div>
 </section>
@@ -176,22 +168,29 @@
       <p class="eyebrow">Also in the app</p>
       <h2 class="h-lg">The car at a glance</h2>
     </div>
-    <div class="grid3">
-      <div class="panel md feature"><div class="in">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="3" y="7" width="16" height="10"/><path d="M19 10.5h2v3h-2"/><path d="M6 10v4M9 10v4M12 10v4"/></svg>
-        <h3 class="h-3">Car status</h3>
-        <p>Lock state, battery and range, and any open door, with the time the status was last updated.</p>
-      </div></div>
-      <div class="panel md feature"><div class="in">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></svg>
-        <h3 class="h-3">Lock from the home screen</h3>
-        <p>A widget shows the car's state and locks it in one tap. Unlocking from the widget still asks for your PIN in the app.</p>
-      </div></div>
-      <div class="panel md feature"><div class="in">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><rect x="10" y="8" width="4" height="4"/></svg>
-        <h3 class="h-3">Where you parked</h3>
-        <p>It can remember the spot when you leave the car and open it in your maps app.</p>
-      </div></div>
+    <div class="split">
+      <div class="split-main">
+        <div class="stack">
+          <div class="panel md feature"><div class="in">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="3" y="7" width="16" height="10"/><path d="M19 10.5h2v3h-2"/><path d="M6 10v4M9 10v4M12 10v4"/></svg>
+            <h3 class="h-3">Car status</h3>
+            <p>Lock state, battery and range, and any open door, with the time the status was last updated.</p>
+          </div></div>
+          <div class="panel md feature"><div class="in">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></svg>
+            <h3 class="h-3">Lock from the home screen</h3>
+            <p>A widget shows the car's state and locks it in one tap. Unlocking from the widget still asks for your PIN in the app.</p>
+          </div></div>
+          <div class="panel md feature"><div class="in">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><rect x="10" y="8" width="4" height="4"/></svg>
+            <h3 class="h-3">Where you parked</h3>
+            <p>It can remember the spot when you leave the car and open it in your maps app.</p>
+          </div></div>
+        </div>
+      </div>
+      <figure class="phone">
+        <img src="assets/screens/home-activity.webp" width="864" height="1818" alt="LEAVE/LOCK Home: the car Locked, battery, range, 12V and climate tiles, where it's parked, Lock and Unlock buttons, and recent activity." loading="lazy">
+      </figure>
     </div>
   </div>
 </section>
