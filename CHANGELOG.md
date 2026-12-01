@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+- **No more crash when Nearby devices is off.** With auto-lock on and Nearby devices not allowed,
+  LEAVE/LOCK crashed as soon as it opened (Android 14 and later won't run its background watcher
+  without that permission). Home now says "Paused" with "Allow Nearby devices to start
+  watching.", and watching starts as soon as you allow it.
+- **Your email no longer shows in the API calls list on Stats.** When a call to Hyundai failed
+  with a network error, the list saved the error text, which could include the web address used
+  and so your email. That text was shown on Stats and included when you tapped Copy. Failed calls
+  now show only the kind of error, and any old entries holding an email or web address are cleaned
+  up the next time the app opens.
 - **Recent activity is shorter and easier to scan.** Home shows the last 5 auto-locks, each as one
   line with its result ("Locked", "Already locked", "Cancelled") and a short reason under it. Tap
   a row for its steps. Lock and unlock from the app are marked App.

@@ -13,6 +13,7 @@ import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -132,7 +133,7 @@ class MeteredBlueLinkClientTest {
     // ---- exceptions -------------------------------------------------------------------------
 
     @Test
-    fun aThrowingCommandIsRecordedAsFailureWithTheMessageAndRethrown() = runTest {
+    fun aThrowingCommandIsRecordedAsFailureWithTheClassNameAndRethrown() = runTest {
         val boom = IllegalStateException("socket closed")
         coEvery { delegate.lock("v1") } throws boom
         try {
@@ -141,7 +142,7 @@ class MeteredBlueLinkClientTest {
         } catch (t: IllegalStateException) {
             assertSame(boom, t)
         }
-        verify(exactly = 1) { metrics.record("lock", any(), ApiOutcome.FAILURE, "socket closed") }
+        verify(exactly = 1) { metrics.record("lock", any(), ApiOutcome.FAILURE, "IllegalStateException") }
     }
 
     @Test
@@ -153,7 +154,7 @@ class MeteredBlueLinkClientTest {
         } catch (t: RuntimeException) {
             assertEquals("timeout", t.message)
         }
-        verify(exactly = 1) { metrics.record("status(refresh)", any(), ApiOutcome.FAILURE, "timeout") }
+        verify(exactly = 1) { metrics.record("status(refresh)", any(), ApiOutcome.FAILURE, "RuntimeException") }
     }
 
     @Test
@@ -165,7 +166,7 @@ class MeteredBlueLinkClientTest {
         } catch (t: RuntimeException) {
             assertEquals("dns", t.message)
         }
-        verify(exactly = 1) { metrics.record("ensureFreshSession", any(), ApiOutcome.FAILURE, "dns") }
+        verify(exactly = 1) { metrics.record("ensureFreshSession", any(), ApiOutcome.FAILURE, "RuntimeException") }
     }
 
     // ---- privacy + timing -------------------------------------------------------------------
@@ -178,6 +179,29 @@ class MeteredBlueLinkClientTest {
         client.loginWithPassword("me@example.com", "pw")
         verify(exactly = 1) { metrics.record("loginWithPassword", any(), ApiOutcome.SUCCESS, null) }
         confirmVerified(metrics)
+    }
+
+    @Test
+    fun exceptionMessagesWithTheEmailOrUrlAreNeverRecorded() = runTest {
+        // A Ktor error from vehicles() carries the request URL, which holds the account email.
+        val leaky = IllegalStateException(
+            "Bad response: url=https://api.telematics.hyundaiusa.com/ac/v2/enrollment/details/" +
+                "me@example.com status=500"
+        )
+        coEvery { delegate.vehicles() } throws leaky
+        coEvery { delegate.unlock("v1") } throws leaky
+        val details = mutableListOf<String?>()
+
+        runCatching { client.vehicles() }
+        runCatching { client.unlock("v1") }
+
+        verify(exactly = 2) { metrics.record(any(), any(), ApiOutcome.FAILURE, captureNullable(details)) }
+        assertEquals(listOf("IllegalStateException", "IllegalStateException"), details)
+        details.forEach { d ->
+            assertFalse(d!!.contains("@"))
+            assertFalse(d.contains("url="))
+            assertFalse(d.contains("example.com"))
+        }
     }
 
     @Test

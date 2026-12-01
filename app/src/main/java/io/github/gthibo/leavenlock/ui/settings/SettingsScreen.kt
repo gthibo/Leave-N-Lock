@@ -100,6 +100,8 @@ fun SettingsScreen(
     // Nearby devices, to list the paired car (and to notice it disconnecting).
     val bluetooth = rememberPermissionState(AppPermission.BLUETOOTH.permission) { granted ->
         if (granted) viewModel.refreshDevices()
+        // Watching couldn't start without it; start it now if auto-lock is on.
+        if (granted && settings.enabled) AutoLockService.startWatching(context)
     }
     val hasBluetooth = Build.VERSION.SDK_INT < AppPermission.BLUETOOTH.minSdk || bluetooth.status.isGranted
 

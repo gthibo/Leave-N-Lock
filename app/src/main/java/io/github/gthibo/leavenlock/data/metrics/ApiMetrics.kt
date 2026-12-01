@@ -56,6 +56,29 @@ data class MetricsSnapshot(
         rateLimitedUntilEpochMs?.let { it > now } == true
 }
 
+/**
+ * Returns [detail] unless it looks like it could identify the account: anything holding an
+ * email ("@") or a URL ("://", "url=", a "/ac/v2/" path) is dropped. Callers should already pass
+ * only fixed text or exception class names; this is the backstop, and it also scrubs details
+ * saved by older versions that recorded raw exception messages.
+ */
+internal fun safeMetricsDetail(detail: String?): String? {
+    if (detail.isNullOrBlank()) return detail
+    val lower = detail.lowercase()
+    val unsafe = '@' in lower || "://" in lower || "url=" in lower || "/ac/v2/" in lower
+    return if (unsafe) null else detail
+}
+
+/** [ApiCall] with its detail passed through [safeMetricsDetail]. */
+internal fun ApiCall.scrubbed(): ApiCall {
+    val safe = safeMetricsDetail(detail)
+    return if (safe == detail) this else copy(detail = safe)
+}
+
+/** [MetricsSnapshot] with every saved call's detail passed through [safeMetricsDetail]. */
+internal fun MetricsSnapshot.scrubbed(): MetricsSnapshot =
+    copy(calls = calls.map { it.scrubbed() }, lastCall = lastCall?.scrubbed())
+
 private val Context.metricsDataStore: DataStore<Preferences> by preferencesDataStore(name = "api_metrics")
 
 /**
@@ -77,8 +100,14 @@ class ApiMetrics @Inject constructor(
         // Restore the previously persisted snapshot on startup.
         scope.launch {
             val stored = context.metricsDataStore.data.first()[KEY] ?: return@launch
-            runCatching { json.decodeFromString<MetricsSnapshot>(stored) }.getOrNull()?.let { restored ->
-                if (_snapshot.value.totalCalls == 0) _snapshot.value = restored
+            runCatching { json.decodeFromString<MetricsSnapshot>(stored) }.getOrNull()?.let { decoded ->
+                // One-time scrub: older versions saved raw exception messages (which could hold
+                // the request URL and so the account email). Drop them and re-save.
+                val restored = decoded.scrubbed()
+                if (_snapshot.value.totalCalls == 0) {
+                    _snapshot.value = restored
+                    if (restored != decoded) persist()
+                }
             }
         }
     }
@@ -89,7 +118,9 @@ class ApiMetrics @Inject constructor(
         outcome: ApiOutcome,
         detail: String? = null,
     ) {
-        val call = ApiCall(System.currentTimeMillis(), operation, durationMs, outcome, detail)
+        val call = ApiCall(
+            System.currentTimeMillis(), operation, durationMs, outcome, safeMetricsDetail(detail),
+        )
         _snapshot.update { prev ->
             val calls = (listOf(call) + prev.calls).take(MAX_CALLS)
             val total = prev.totalCalls + 1
