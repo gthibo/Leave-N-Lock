@@ -7,6 +7,7 @@ import android.content.Intent
 import io.github.gthibo.leavenlock.domain.ActivityLog
 import io.github.gthibo.leavenlock.domain.AutoLockController
 import io.github.gthibo.leavenlock.domain.LogLevel
+import io.github.gthibo.leavenlock.domain.RunTrigger
 import io.github.gthibo.leavenlock.data.settings.SettingsRepository
 import io.github.gthibo.leavenlock.service.AutoLockService
 import dagger.hilt.android.AndroidEntryPoint
@@ -47,8 +48,8 @@ class BluetoothStateReceiver : BroadcastReceiver() {
 
                 when (action) {
                     BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
-                        log.add(LogLevel.INFO, "Car Bluetooth disconnected — starting evaluation.")
-                        AutoLockService.start(context)
+                        // The run's first log line says this (RunTrigger.CAR_DISCONNECTED).
+                        AutoLockService.start(context, RunTrigger.CAR_DISCONNECTED)
                     }
                     BluetoothDevice.ACTION_ACL_CONNECTED -> {
                         controller.cancel(reason = "Car Bluetooth reconnected")

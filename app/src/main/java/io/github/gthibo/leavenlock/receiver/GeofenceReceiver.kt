@@ -7,8 +7,7 @@ import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
 import io.github.gthibo.leavenlock.data.detection.GeofenceManager
 import io.github.gthibo.leavenlock.data.settings.SettingsRepository
-import io.github.gthibo.leavenlock.domain.ActivityLog
-import io.github.gthibo.leavenlock.domain.LogLevel
+import io.github.gthibo.leavenlock.domain.RunTrigger
 import io.github.gthibo.leavenlock.service.AutoLockService
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +26,6 @@ class GeofenceReceiver : BroadcastReceiver() {
 
     @Inject lateinit var settingsRepo: SettingsRepository
     @Inject lateinit var geofenceManager: GeofenceManager
-    @Inject lateinit var log: ActivityLog
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -41,8 +39,8 @@ class GeofenceReceiver : BroadcastReceiver() {
             try {
                 val s = settingsRepo.settings.first()
                 if (s.enabled && s.useGeofence) {
-                    log.add(LogLevel.INFO, "Left the car's geofence — evaluating.")
-                    AutoLockService.start(context)
+                    // The run's first log line says this (RunTrigger.LEFT_GEOFENCE).
+                    AutoLockService.start(context, RunTrigger.LEFT_GEOFENCE)
                 }
                 // One-shot: re-registered on the next Bluetooth arrival.
                 geofenceManager.remove()

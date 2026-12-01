@@ -34,12 +34,16 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,7 +54,9 @@ import io.github.gthibo.leavenlock.R
 import io.github.gthibo.leavenlock.data.bluelink.model.LockState
 import io.github.gthibo.leavenlock.data.settings.NotificationField
 import io.github.gthibo.leavenlock.data.settings.RunMode
+import io.github.gthibo.leavenlock.domain.ActivityItem
 import io.github.gthibo.leavenlock.domain.LogEntry
+import io.github.gthibo.leavenlock.domain.activityItems
 import io.github.gthibo.leavenlock.domain.LogLevel
 import io.github.gthibo.leavenlock.domain.ManualCommand
 import io.github.gthibo.leavenlock.domain.detection.DetectionState
@@ -643,10 +649,12 @@ private fun AnimatedStatTile(icon: Int, value: String, label: String) {
 }
 
 // ── Activity log ────────────────────────────────────────────────────
+/** Recent activity: one row per auto-lock run (tap for its steps), newest first. */
 @Composable
 private fun ActivityLogCard(log: List<LogEntry>) {
+    val items = remember(log) { activityItems(log).take(HOME_ACTIVITY_ITEMS) }
     PgCard(contentPadding = PaddingValues(horizontal = PorcelainSpace.s5, vertical = PorcelainSpace.s2), spacing = 0.dp) {
-        if (log.isEmpty()) {
+        if (items.isEmpty()) {
             Text(
                 stringResource(R.string.home_no_activity),
                 style = PorcelainText.body,
@@ -654,20 +662,56 @@ private fun ActivityLogCard(log: List<LogEntry>) {
                 modifier = Modifier.padding(vertical = PorcelainSpace.s3),
             )
         } else {
-            log.forEachIndexed { i, entry ->
+            items.forEachIndexed { i, item ->
                 if (i > 0) Hairline()
-                LogRow(entry)
+                when (item) {
+                    is ActivityItem.Single -> LogRow(item.entry)
+                    is ActivityItem.Run -> key(item.id) { RunRow(item) }
+                }
+            }
+        }
+    }
+}
+
+/** How many runs / lines Home shows; Stats keeps the full log. */
+private const val HOME_ACTIVITY_ITEMS = 10
+
+@Composable
+private fun RunRow(run: ActivityItem.Run) {
+    var expanded by rememberSaveable(run.id) { mutableStateOf(false) }
+    // Still going (or stopped without a result line): show the latest step as the headline.
+    val headline = run.outcome ?: run.steps.last()
+    val toggleLabel = stringResource(if (expanded) R.string.home_run_hide_steps else R.string.home_run_show_steps)
+    Column(Modifier.animateContentSize()) {
+        LogRow(
+            entry = headline.copy(timestamp = run.timestamp),
+            level = if (run.outcome != null) headline.level else LogLevel.INFO,
+            detail = pluralStringResource(R.plurals.home_run_steps, run.steps.size, run.steps.size) +
+                " · " + toggleLabel,
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .clickable(onClickLabel = toggleLabel) { expanded = !expanded },
+        )
+        if (expanded) {
+            Column(Modifier.padding(start = PorcelainSpace.s5, bottom = PorcelainSpace.s2)) {
+                run.steps.forEach { LogRow(it, compact = true) }
             }
         }
     }
 }
 
 @Composable
-private fun LogRow(entry: LogEntry, modifier: Modifier = Modifier) {
+private fun LogRow(
+    entry: LogEntry,
+    modifier: Modifier = Modifier,
+    level: LogLevel = entry.level,
+    detail: String? = null,
+    compact: Boolean = false,
+) {
     val context = LocalContext.current
     val time = remember(entry.timestamp) { TimeFormat.clock(context, entry.timestamp, seconds = true) }
     val c = Porcelain.colors
-    val color = when (entry.level) {
+    val color = when (level) {
         LogLevel.SUCCESS -> c.teal
         LogLevel.WARN -> c.signal
         LogLevel.ERROR -> c.danger
@@ -676,7 +720,7 @@ private fun LogRow(entry: LogEntry, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = PorcelainSpace.s2),
+            .padding(vertical = if (compact) PorcelainSpace.s1 else PorcelainSpace.s2),
         horizontalArrangement = Arrangement.spacedBy(PorcelainSpace.s3),
         verticalAlignment = Alignment.Top,
     ) {
@@ -687,7 +731,14 @@ private fun LogRow(entry: LogEntry, modifier: Modifier = Modifier) {
                 .background(color),
         )
         Text(time, style = PorcelainText.data, color = mutedText)
-        Text(entry.message, style = PorcelainText.body, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(
+                entry.message,
+                style = PorcelainText.body,
+                color = if (compact) mutedText else Color.Unspecified,
+            )
+            if (detail != null) Text(detail, style = PorcelainText.data, color = mutedText)
+        }
     }
 }
 

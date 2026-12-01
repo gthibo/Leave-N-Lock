@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+- **Recent activity shows one line per auto-lock.** Each auto-lock now takes one row on Home with
+  its result ("Locked. Hyundai confirmed it.", "Not locked: a door is open.", …). Tap a row to see
+  its steps. The full log is still under Stats → Activity log.
+- **Plainer activity messages.** A normal lock no longer logs two "done" lines or yellow warnings
+  while Hyundai's status catches up. Messages now say what happened in plain words, for example
+  "Lock sent." and "Lock cancelled: you switched to Dry run."
+
 ## [0.5.0] - 2026-11-30
 
 - **"Already secure" only when it is.** Home and the notification said "Already secure — nothing
