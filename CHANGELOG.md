@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- **No more crash when Nearby devices is off.** With auto-lock on and Nearby devices not allowed,
+  LEAVE/LOCK crashed as soon as it opened (Android 14 and later won't run its background watcher
+  without that permission). Home now says "Paused" with "Allow Nearby devices to start
+  watching.", and watching starts as soon as you allow it.
 - **"Verify lock" describes what it does.** Its description said it sends another lock if the car
   still shows unlocked. It never does: it only asks Hyundai until the lock is confirmed.
 - **Lock and Unlock on Home stay put.** Lock is never greyed out when the car's status might be

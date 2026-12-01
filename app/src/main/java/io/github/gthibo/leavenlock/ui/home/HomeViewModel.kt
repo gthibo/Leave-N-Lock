@@ -22,6 +22,7 @@ import io.github.gthibo.leavenlock.domain.ManualOutcome
 import io.github.gthibo.leavenlock.domain.manualCommandLogLine
 import io.github.gthibo.leavenlock.domain.StatusSummary
 import io.github.gthibo.leavenlock.service.AutoLockService
+import io.github.gthibo.leavenlock.service.canWatch
 import io.github.gthibo.leavenlock.work.StatusRefreshWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -104,7 +105,16 @@ class HomeViewModel @Inject constructor(
         if (enabled) AutoLockService.startWatching(appContext) else AutoLockService.stopWatching(appContext)
     }
 
+    /** Nearby devices was just allowed: start watching if auto-lock is on (it couldn't before). */
+    fun resumeWatching() = viewModelScope.launch(Dispatchers.IO) {
+        if (settingsRepo.settings.first().enabled) AutoLockService.startWatching(appContext)
+    }
+
     fun runNow() {
+        if (!appContext.canWatch()) {
+            _notice.value = appContext.getString(io.github.gthibo.leavenlock.R.string.home_needs_nearby_notice)
+            return
+        }
         // Drive the whole flow through the foreground service so the user gets the live
         // notification plus haptic/sound feedback, exactly like a real Bluetooth trigger.
         AutoLockService.start(appContext)
