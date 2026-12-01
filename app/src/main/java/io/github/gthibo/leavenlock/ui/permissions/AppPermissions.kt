@@ -11,7 +11,9 @@ import io.github.gthibo.leavenlock.R
 /**
  * The runtime permissions LEAVE/LOCK asks for, each with the reason shown on its welcome page.
  * Nothing blocks the app when one is missing: Home warns about [required] / [recommended] ones,
- * and Settings asks for the optional ones when the feature that needs them is turned on.
+ * and Settings asks for location / physical activity when a feature that needs them is on.
+ * Both are "Recommended": they confirm you walked away (on by default for new installs), and
+ * with "Require walk-away confirmation" on, nothing locks without one of them.
  * "Allow all the time" location is not here: Settings asks for it with the parked spot / geofence.
  */
 enum class AppPermission(
@@ -33,11 +35,11 @@ enum class AppPermission(
     ),
     LOCATION(
         Manifest.permission.ACCESS_FINE_LOCATION, Build.VERSION_CODES.M,
-        R.drawable.ic_pg_pin, R.string.perm_loc_title, R.string.perm_loc_body, R.string.perm_need_optional,
+        R.drawable.ic_pg_pin, R.string.perm_loc_title, R.string.perm_loc_body, R.string.perm_need_recommended,
     ),
     ACTIVITY(
         Manifest.permission.ACTIVITY_RECOGNITION, Build.VERSION_CODES.Q,
-        R.drawable.ic_pg_route, R.string.perm_activity_title, R.string.perm_activity_body, R.string.perm_need_optional,
+        R.drawable.ic_pg_route, R.string.perm_activity_title, R.string.perm_activity_body, R.string.perm_need_recommended,
     ),
     ;
 

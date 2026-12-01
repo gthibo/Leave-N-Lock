@@ -36,6 +36,8 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import io.github.gthibo.leavenlock.R
+import io.github.gthibo.leavenlock.data.settings.feetToGeofenceMeters
+import io.github.gthibo.leavenlock.data.settings.metersToDisplayFeet
 import io.github.gthibo.leavenlock.data.settings.NotificationField
 import io.github.gthibo.leavenlock.data.settings.RunMode
 import io.github.gthibo.leavenlock.data.settings.ThemeMode
@@ -291,11 +293,15 @@ fun SettingsScreen(
                     PermissionNotice(bgLocationNeeded, bgLocationAllow, requestBackgroundLocation, { openAppInfo(context) })
                 }
                 if (settings.useGeofence) {
+                    // Shown in feet, 50-250 ft in 10 ft steps; stored in metres.
+                    val feet = metersToDisplayFeet(settings.geofenceRadiusMeters)
                     PgSlider(
-                        label = stringResource(R.string.set_geo_radius, settings.geofenceRadiusMeters),
-                        value = settings.geofenceRadiusMeters.toFloat(),
-                        onValueChange = { viewModel.setGeofenceRadius(it.toInt()) },
-                        valueRange = 10f..100f,
+                        label = stringResource(R.string.set_geo_radius, feet),
+                        value = feet.toFloat(),
+                        onValueChange = { viewModel.setGeofenceRadius(feetToGeofenceMeters(Math.round(it / 10f) * 10)) },
+                        valueRange = 50f..250f,
+                        steps = 19,
+                        description = stringResource(R.string.set_geo_radius_hint),
                     )
                 }
                 RowToggle(
@@ -304,6 +310,13 @@ fun SettingsScreen(
                     settings.requireWalkAwayConfirmation,
                     viewModel::setRequireWalkAway,
                 )
+                if (settings.requireWalkAwayConfirmation && !settings.useActivityRecognition && !settings.useGeofence) {
+                    Text(
+                        stringResource(R.string.set_require_walkaway_no_signal),
+                        style = PorcelainText.bodySm,
+                        color = Porcelain.colors.danger,
+                    )
+                }
             }
 
             // Lock reliability.

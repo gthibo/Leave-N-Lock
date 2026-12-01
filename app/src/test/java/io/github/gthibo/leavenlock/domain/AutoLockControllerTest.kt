@@ -53,6 +53,7 @@ class AutoLockControllerTest {
                 accountEmail = "test@example.invalid",
                 useActivityRecognition = false,
                 useGeofence = false,
+                requireWalkAwayConfirmation = false,
                 graceSeconds = 1,
                 requireConfirmationBeforeLock = false,
                 rememberParkedLocation = false,
@@ -189,7 +190,7 @@ class AutoLockControllerTest {
         coVerify(exactly = 1) { f.client.status("test-vehicle", false) }
         coVerify(exactly = 0) { f.client.lock(any()) }
         assertEquals(
-            DetectionState.SKIPPED,
+            DetectionState.NOT_LOCKED,
             f.controller.state.value.detection,
         )
         assertNull(f.controller.state.value.lastLockAtEpochMs)
@@ -384,7 +385,7 @@ class AutoLockControllerTest {
 
         assertTrue(
             f.log.entries.value.any {
-                it.message.contains("A newer cached status reports locked")
+                it.message.contains("Confirmed: the car now reports locked")
             }
         )
     }
@@ -705,7 +706,7 @@ class AutoLockControllerTest {
         runCurrent()
 
         assertEquals(
-            DetectionState.SKIPPED,
+            DetectionState.NOT_LOCKED,
             f.controller.state.value.detection,
         )
         assertEquals(0, f.controller.state.value.graceRemaining)
@@ -911,13 +912,13 @@ class AutoLockControllerTest {
             f.controller.state.value.detection,
         )
 
-        // Advance beyond the 20-second confirm timeout window
-        testTime += 20_001L
+        // Advance beyond the 90-second confirm window (confirmation required)
+        testTime += 90_001L
         advanceTimeBy(250)
         runCurrent()
 
         assertEquals(
-            DetectionState.SKIPPED,
+            DetectionState.NOT_LOCKED,
             f.controller.state.value.detection,
         )
         assertEquals(0, f.controller.state.value.graceRemaining)
@@ -927,6 +928,63 @@ class AutoLockControllerTest {
                 it.message.contains("No walk-away confirmation within the window — not locking.")
             }
         )
+    }
+
+    @Test
+    fun demoModeRunSaysItUsesTheSimulatedCar() = runTest {
+        val f = Fixture(backgroundScope)
+        f.settings.value = f.settings.value.copy(demoMode = true)
+        coEvery { f.client.status(any(), any()) } returns f.unlocked()
+
+        f.controller.onTriggerFired()
+        runCurrent()
+
+        assertTrue(f.log.entries.value.any { it.message == DEMO_RUN_LINE })
+    }
+
+    @Test
+    fun realRunDoesNotMentionDemoMode() = runTest {
+        val f = Fixture(backgroundScope)
+        coEvery { f.client.status(any(), any()) } returns f.unlocked()
+
+        f.controller.onTriggerFired()
+        runCurrent()
+
+        assertTrue(f.log.entries.value.none { it.message == DEMO_RUN_LINE })
+    }
+
+    @Test
+    fun requiredWalkAwayWaitsPastTwentySecondsForWalking() = runTest {
+        val f = Fixture(backgroundScope)
+        var testTime = 1_000_000L
+        f.controller.clock = { testTime }
+        f.settings.value = f.settings.value.copy(
+            useActivityRecognition = true,
+            useGeofence = false,
+            requireWalkAwayConfirmation = true,
+        )
+        stubUnlockedThenLocked(f, testTime)
+
+        f.controller.onTriggerFired()
+        runCurrent()
+
+        // Activity Recognition often takes longer than 20 s to report walking: still waiting.
+        testTime += 40_000L
+        advanceTimeBy(250)
+        runCurrent()
+        assertEquals(DetectionState.CONFIRMING, f.controller.state.value.detection)
+
+        f.controller.onWalkingConfirmed()
+        runCurrent()
+        assertEquals(DetectionState.GRACE, f.controller.state.value.detection)
+
+        advanceTimeBy(250)
+        runCurrent()
+        advanceTimeBy(1_000)
+        runCurrent()
+
+        coVerify(exactly = 1) { f.client.lock("test-vehicle") }
+        assertEquals(DetectionState.LOCKED, f.controller.state.value.detection)
     }
 
     @Test
@@ -1515,12 +1573,12 @@ class AutoLockControllerTest {
 
         assertEquals(DetectionState.CONFIRMING, f.controller.state.value.detection)
 
-        // The 20-second confirmation window runs out with you still next to the car.
-        testTime += 20_001L
+        // The 90-second confirmation window runs out with you still next to the car.
+        testTime += 90_001L
         advanceTimeBy(250)
         runCurrent()
 
-        assertEquals(DetectionState.SKIPPED, f.controller.state.value.detection)
+        assertEquals(DetectionState.NOT_LOCKED, f.controller.state.value.detection)
         assertEquals(0, f.controller.state.value.graceRemaining)
         // The skip refreshes the card from Hyundai's cache only; it never wakes the car.
         coVerify(exactly = 0) { f.client.status(any(), true) }
@@ -1562,7 +1620,7 @@ class AutoLockControllerTest {
         assertTrue(f.log.entries.value.none { it.message.startsWith("Walking detected") })
     }
 
-    /** Runs a walk-away run with no confirmation until the 20 s window runs out (skip). */
+    /** Runs a walk-away run with no confirmation until the 90 s window runs out (skip). */
     private fun TestScope.skipForNoWalkAway(f: Fixture) {
         var testTime = 1_000_000L
         f.controller.clock = { testTime }
@@ -1572,7 +1630,7 @@ class AutoLockControllerTest {
         )
         f.controller.onTriggerFired()
         runCurrent()
-        testTime += 20_001L
+        testTime += 90_001L
         advanceTimeBy(250)
         runCurrent()
     }
@@ -1584,7 +1642,7 @@ class AutoLockControllerTest {
 
         skipForNoWalkAway(f)
 
-        assertEquals(DetectionState.SKIPPED, f.controller.state.value.detection)
+        assertEquals(DetectionState.NOT_LOCKED, f.controller.state.value.detection)
         // One cached read, saved as a plain read, so Home / widget show the car as it is now.
         coVerify(exactly = 1) { f.client.status("test-vehicle", false) }
         coVerify(exactly = 1) { f.cache.saveStatus(match { it.lockState == LockState.UNLOCKED }, any(), false) }
@@ -1598,7 +1656,7 @@ class AutoLockControllerTest {
 
         skipForNoWalkAway(f)
 
-        assertEquals(DetectionState.SKIPPED, f.controller.state.value.detection)
+        assertEquals(DetectionState.NOT_LOCKED, f.controller.state.value.detection)
         coVerify(exactly = 0) { f.cache.saveStatus(any(), any(), any()) }
         // Best effort only: no "Could not read vehicle status" failure for a run that wasn't locking.
         assertTrue(f.log.entries.value.none { it.message.contains("Could not read vehicle status") })
@@ -1666,11 +1724,11 @@ class AutoLockControllerTest {
 
         assertEquals(DetectionState.CONFIRMING, f.controller.state.value.detection)
 
-        testTime += 20_001L
+        testTime += 90_001L
         advanceTimeBy(250)
         runCurrent()
 
-        assertEquals(DetectionState.SKIPPED, f.controller.state.value.detection)
+        assertEquals(DetectionState.NOT_LOCKED, f.controller.state.value.detection)
         // Only the one starting-point read; with no starting point there is nothing to poll.
         coVerify(exactly = 1) { f.locationHelper.currentLocation(any()) }
         // Only the cached card refresh after the skip; never a live read.
@@ -1708,29 +1766,20 @@ class AutoLockControllerTest {
     }
 
     @Test
-    fun activityAndGeofenceBothRequiredBeforeGrace() = runTest {
+    fun withActivityAndGeofenceOnTheGeofenceAloneConfirms() = runTest {
         val f = Fixture(backgroundScope)
         f.settings.value = f.settings.value.copy(
             useActivityRecognition = true,
             useGeofence = true,
             geofenceRadiusMeters = 25,
         )
-        stubGeofenceLocations(f) { 40f } // geofence says you've left
+        stubGeofenceLocations(f) { 40f } // geofence says you've left; no footsteps yet
         stubUnlockedThenLocked(f, System.currentTimeMillis())
 
         f.controller.onTriggerFired()
         runCurrent()
 
-        // Geofence is satisfied, but footsteps haven't been detected yet: still waiting.
-        assertTrue(
-            f.log.entries.value.any { it.message.contains("Moved beyond the geofence") }
-        )
-        assertEquals(DetectionState.CONFIRMING, f.controller.state.value.detection)
-        coVerify(exactly = 0) { f.client.lock(any()) }
-
-        f.controller.onWalkingConfirmed()
-        runCurrent()
-
+        // Either signal is enough: no waiting for walking once the geofence confirms.
         assertEquals(DetectionState.GRACE, f.controller.state.value.detection)
 
         advanceTimeBy(250)
@@ -1740,6 +1789,102 @@ class AutoLockControllerTest {
 
         coVerify(exactly = 1) { f.client.lock("test-vehicle") }
         assertEquals(DetectionState.LOCKED, f.controller.state.value.detection)
+        assertEquals(1, f.log.entries.value.count { it.message.contains("Moved beyond the geofence") })
+    }
+
+    // ---- Stale cached status (a day-old "Locked" once skipped an unlocked car) ----------------
+
+    @Test
+    fun staleCachedLockedStatusAsksTheCarAndLocks() = runTest {
+        val f = Fixture(backgroundScope)
+        val now = System.currentTimeMillis()
+        coEvery { f.client.status(any(), false) } returnsMany listOf(
+            f.locked(now - 24 * 60 * 60_000L), // Hyundai's saved snapshot: yesterday, "Locked"
+            f.locked(now - 1_000L),            // post-lock verify
+        )
+        coEvery { f.client.status(any(), true) } returns f.unlocked(now - 2_000L)
+
+        f.controller.onTriggerFired()
+        runCurrent()
+        advanceTimeBy(1_000)
+        runCurrent()
+
+        coVerify(exactly = 1) { f.client.status("test-vehicle", true) }
+        coVerify(exactly = 1) { f.client.lock("test-vehicle") }
+        assertEquals(DetectionState.LOCKED, f.controller.state.value.detection)
+        assertTrue(f.log.entries.value.any { it.message.contains("asking the car directly") })
+        assertTrue(f.log.entries.value.none { it.message.contains("Already locked") })
+    }
+
+    @Test
+    fun freshCachedStatusNeverWakesTheCar() = runTest {
+        val f = Fixture(backgroundScope)
+        stubUnlockedThenLocked(f, System.currentTimeMillis())
+
+        f.controller.onTriggerFired()
+        runCurrent()
+        advanceTimeBy(1_000)
+        runCurrent()
+
+        coVerify(exactly = 0) { f.client.status(any(), true) }
+        coVerify(exactly = 1) { f.client.lock("test-vehicle") }
+    }
+
+    @Test
+    fun staleStatusAndNoLiveAnswerSkipsAsTooOld() = runTest {
+        val f = Fixture(backgroundScope)
+        val now = System.currentTimeMillis()
+        coEvery { f.client.status(any(), false) } returns f.locked(now - 24 * 60 * 60_000L)
+        coEvery { f.client.status(any(), true) } throws IllegalStateException("temporary 503")
+
+        f.controller.onTriggerFired()
+        runCurrent()
+        advanceTimeBy(1_000)
+        runCurrent()
+
+        coVerify(exactly = 0) { f.client.lock(any()) }
+        assertTrue(f.log.entries.value.any { it.message == "Skipped: Vehicle status too old." })
+        // Never "already secure": the car wasn't locked, and Home / the notification say why.
+        assertEquals(DetectionState.NOT_LOCKED, f.controller.state.value.detection)
+        assertEquals("vehicle status too old", f.controller.state.value.skipReason)
+        assertTrue(f.log.entries.value.any { it.message.contains("Couldn't get a live status: temporary 503") })
+    }
+
+    @Test
+    fun walkAwaySkipPostsNotLockedNotice() = runTest {
+        withFakeDepartureNotification {
+            val f = Fixture(backgroundScope)
+            stubDepartureStrings(f)
+            f.settings.value = f.settings.value.copy(departureSummary = true)
+            coEvery { f.client.status(any(), any()) } returns f.unlocked()
+
+            skipForNoWalkAway(f)
+
+            verify(exactly = 1) {
+                AutoLockNotification.postDeparture(
+                    f.context,
+                    "Leave-N-Lock",
+                    match { it.startsWith("Didn't confirm you walked away · Not locked") },
+                )
+            }
+        }
+    }
+
+    @Test
+    fun requireWalkAwayWithNoSignalWarns() = runTest {
+        val f = Fixture(backgroundScope)
+        f.settings.value = f.settings.value.copy(requireWalkAwayConfirmation = true)
+        coEvery { f.client.status(any(), any()) } returns f.unlocked()
+
+        f.controller.onTriggerFired()
+        runCurrent()
+        advanceTimeBy(5_000)
+        runCurrent()
+
+        // "Require" means only lock on a walk-away signal: with none turned on, skip, never lock.
+        assertTrue(f.log.entries.value.any { it.message.contains("nothing can confirm you left") })
+        assertEquals(DetectionState.NOT_LOCKED, f.controller.state.value.detection)
+        coVerify(exactly = 0) { f.client.lock(any()) }
     }
 
     // ---- Lock failure paths -------------------------------------------------------------------
@@ -2123,7 +2268,7 @@ class AutoLockControllerTest {
     }
 
     @Test
-    fun engineRunningStillEndsSkippedNotOpenState() = runTest {
+    fun engineRunningEndsNotLockedWithReason() = runTest {
         val f = Fixture(backgroundScope)
         coEvery { f.client.status(any(), any()) } returns f.unlocked().copy(engineRunning = true)
 
@@ -2132,7 +2277,7 @@ class AutoLockControllerTest {
         advanceTimeBy(1_000)
         runCurrent()
 
-        assertEquals(DetectionState.SKIPPED, f.controller.state.value.detection)
+        assertEquals(DetectionState.NOT_LOCKED, f.controller.state.value.detection)
         coVerify(exactly = 0) { f.client.lock(any()) }
         assertTrue(
             f.log.entries.value.any { it.message.contains("Skipped: Engine running.") }
@@ -2413,3 +2558,5 @@ class AutoLockControllerTest {
         coVerify(exactly = 0) { f.client.status(any(), true) }
     }
 }
+
+private const val DEMO_RUN_LINE = "Demo mode is on: using a simulated car, not your real one."

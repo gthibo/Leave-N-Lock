@@ -29,6 +29,8 @@ data class AutoLockUiState(
     val graceRemaining: Int = 0,
     val lastLockAtEpochMs: Long? = null,
     val statusSummary: String? = null,
+    /** Why the run ended [DetectionState.NOT_LOCKED], in a few words ("vehicle status too old"). */
+    val skipReason: String? = null,
 )
 
 /**
@@ -146,13 +148,17 @@ class AutoLockController @Inject constructor(
             log.add(LogLevel.WARN, "No vehicle selected; ignoring trigger.")
             return
         }
+        // Demo mode reads and "locks" a fake car; say so, or the log reads like a real run.
+        if (settings.demoMode) {
+            log.add(LogLevel.INFO, "Demo mode is on: using a simulated car, not your real one.")
+        }
         // Respect the optional active-hours schedule.
         val nowMinutes = java.util.Calendar.getInstance().let {
             it.timeInMillis = clock()
             it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE)
         }
         if (!settings.isWithinSchedule(nowMinutes)) {
-            _state.value = _state.value.copy(detection = DetectionState.SKIPPED, graceRemaining = 0)
+            notLocked("outside active hours")
             log.add(LogLevel.INFO, "Outside active hours — not locking.")
             return
         }
@@ -161,6 +167,18 @@ class AutoLockController @Inject constructor(
         if (settings.rememberParkedLocation) {
             parkedJob?.cancel()
             parkedJob = scope.launch { rememberParkedSpot() }
+        }
+        // "Require walk-away confirmation" with both signals off: nothing can confirm, and locking
+        // on Bluetooth alone is exactly what the setting rules out. Skip, and say why.
+        if (settings.requireWalkAwayConfirmation && !settings.useActivityRecognition && !settings.useGeofence) {
+            notLocked("nothing can confirm you left")
+            log.add(
+                LogLevel.WARN,
+                "\"Require walk-away confirmation\" is on, but walking detection and the geofence are " +
+                    "both off, so nothing can confirm you left — not locking. Turn one on in Settings.",
+            )
+            postWalkAwaySkip(settings, refreshStatusAfterSkip(settings))
+            return
         }
         val sm = LockStateMachine(settings).also { machine = it }
         advance(sm.next(DetectionState.IDLE, DetectionEvent.CarBluetoothDisconnected))
@@ -178,24 +196,35 @@ class AutoLockController @Inject constructor(
             )
         }
         var lastGeoCheckMs = 0L
-        val confirmDeadline = clock() + CONFIRM_TIMEOUT_MS
+        var beyondGeofence = false
+        // With confirmation required, wait longer: Activity Recognition often reports walking only
+        // after 30-60 s, and the geofence needs a GPS fix plus ~20 s of walking. A car Bluetooth
+        // reconnect still cancels the run at any point.
+        val confirmDeadline = clock() +
+            if (settings.requireWalkAwayConfirmation) REQUIRED_CONFIRM_TIMEOUT_MS else CONFIRM_TIMEOUT_MS
         while (_state.value.detection == DetectionState.CONFIRMING) {
             if (clock() > confirmDeadline) {
                 // No corroboration in time. If the user requires a walk-away confirmation, don't
                 // lock on the Bluetooth signal alone — skip. Otherwise proceed on BT.
                 if (settings.requireWalkAwayConfirmation && !walkAwayConfirmed) {
-                    _state.value = _state.value.copy(detection = DetectionState.SKIPPED, graceRemaining = 0)
+                    notLocked("didn't confirm you walked away")
                     log.add(LogLevel.INFO, "No walk-away confirmation within the window — not locking.")
-                    refreshStatusAfterSkip(settings)
+                    val now = refreshStatusAfterSkip(settings)
+                    // Require-confirmation can leave the car unlocked on purpose; never silently.
+                    val freshlyLocked = now != null && LockPolicy.isFresh(now, clock()) &&
+                        now.lockState == io.github.gthibo.leavenlock.data.bluelink.model.LockState.LOCKED
+                    if (!freshlyLocked) postWalkAwaySkip(settings, now)
                     return
                 }
                 advance(DetectionState.GRACE)
                 break
             }
-            if (geoStart != null && clock() - lastGeoCheckMs > GEO_POLL_MS) {
+            // Stop polling once beyond the geofence: one confirmation, one log line.
+            if (geoStart != null && !beyondGeofence && clock() - lastGeoCheckMs > GEO_POLL_MS) {
                 lastGeoCheckMs = clock()
                 val here = locationHelper.currentLocation(gpsWaitMs = GEO_POLL_GPS_WAIT_MS)
                 if (here != null && geoStart.distanceTo(here) >= settings.geofenceRadiusMeters) {
+                    beyondGeofence = true
                     log.add(LogLevel.INFO, "Moved beyond the geofence — confirmed you left.")
                     walkAwayConfirmed = true
                     machine?.let { advance(it.next(_state.value.detection, DetectionEvent.MovedBeyondGeofence)) }
@@ -230,9 +259,12 @@ class AutoLockController @Inject constructor(
         // rate limit ("temporary 503"). Manual refresh from Home remains a live poll.
         // A walk-away often coincides with the phone switching signal, so one hung request must not
         // leave the car unlocked: retry a few times with a per-try cap before giving up.
-        val rawStatus = readStatusWithRetry(client, settings.vehicleId) ?: return
-// Do not use the shared, unscoped cache for a lock decision.
-            val status = rawStatus
+        val cachedStatus = readStatusWithRetry(client, settings.vehicleId) ?: return
+        // Hyundai's cached snapshot only updates when the car reports in, which can be a day ago.
+        // An old snapshot can't decide anything (a stale "Locked" once skipped an unlocked car),
+        // so ask the car once for a live reading. Costs a car wake-up, but only when it's stale.
+        val status = if (LockPolicy.isFresh(cachedStatus, clock())) cachedStatus
+        else readLiveStatus(client, settings.vehicleId, cachedStatus)
         // Build the user-customisable status line for the notification.
         val summary = if (settings.showStatusInNotification) {
             StatusSummary.build(status, settings.notificationFields, summaryLabels).ifBlank { null }
@@ -242,14 +274,16 @@ class AutoLockController @Inject constructor(
 
         when (val decision = LockPolicy.decide(status, dontLockIfOpen = settings.dontLockIfOpen, nowEpochMs = clock())) {
             is LockDecision.Skip -> {
-                // A door/window skip means the car is NOT locked, so it gets its own state instead of
-                // the generic "already secure" SKIPPED. Every other skip keeps SKIPPED.
-                val blockedByOpen = decision.reason == "A door is open" ||
-                    decision.reason == "A window is open"
-                _state.value = _state.value.copy(
-                    detection = if (blockedByOpen) DetectionState.NOT_LOCKED_OPEN else DetectionState.SKIPPED,
-                    graceRemaining = 0,
-                )
+                // Only a fresh "Already locked" is "already secure" (SKIPPED). A door/window skip has
+                // its own state; every other skip (status too old, unknown, engine on…) leaves the
+                // car NOT locked and must say so, never "already secure".
+                when (decision.reason) {
+                    "Already locked" ->
+                        _state.value = _state.value.copy(detection = DetectionState.SKIPPED, graceRemaining = 0)
+                    "A door is open", "A window is open" ->
+                        _state.value = _state.value.copy(detection = DetectionState.NOT_LOCKED_OPEN, graceRemaining = 0)
+                    else -> notLocked(decision.reason.replaceFirstChar { it.lowercase() })
+                }
                 log.add(LogLevel.INFO, "Skipped: ${decision.reason}.")
                 maybePostDeparture(settings, status, locked = false, skipReason = decision.reason)
             }
@@ -288,20 +322,87 @@ class AutoLockController @Inject constructor(
      * widget and the notification show the car as it is now (e.g. unlocked), not the last run's
      * state. Hyundai's cached snapshot only (never wakes the car); best effort, quiet on failure.
      */
-    private suspend fun refreshStatusAfterSkip(settings: io.github.gthibo.leavenlock.data.settings.AppSettings) {
-        val vehicleId = settings.vehicleId ?: return
-        try {
+    private suspend fun refreshStatusAfterSkip(
+        settings: io.github.gthibo.leavenlock.data.settings.AppSettings,
+    ): io.github.gthibo.leavenlock.data.bluelink.model.VehicleStatus? {
+        val vehicleId = settings.vehicleId ?: return null
+        return try {
             val client = provider.client(settings)
-            if (!settings.demoMode && !client.ensureFreshSession()) return
+            if (!settings.demoMode && !client.ensureFreshSession()) return null
             val status = kotlinx.coroutines.withTimeout(STATUS_READ_TIMEOUT_MS) {
                 client.status(vehicleId, forceRefresh = false)
             }
             statusCache.saveStatus(status, StatusSummary.build(status, settings.notificationFields, summaryLabels))
+            status
         } catch (c: kotlinx.coroutines.CancellationException) {
-            if (c is kotlinx.coroutines.TimeoutCancellationException) return
+            if (c is kotlinx.coroutines.TimeoutCancellationException) return null
             throw c
         } catch (_: Exception) {
             // Best effort: the card keeps its last status.
+            null
+        }
+    }
+
+    /** Ends the run NOT_LOCKED: the car wasn't locked, and [reason] says why (Home, notification). */
+    private fun notLocked(reason: String) {
+        _state.value = _state.value.copy(detection = DetectionState.NOT_LOCKED, graceRemaining = 0, skipReason = reason)
+    }
+
+    /** "Not locked" notice after a walk-away skip (gated by the departure-summary setting). */
+    private suspend fun postWalkAwaySkip(
+        settings: io.github.gthibo.leavenlock.data.settings.AppSettings,
+        status: io.github.gthibo.leavenlock.data.bluelink.model.VehicleStatus?,
+    ) {
+        try {
+            if (status != null) {
+                maybePostDeparture(settings, status, locked = false, skipReason = NOTICE_NO_WALKAWAY)
+            } else if (settings.departureSummary) {
+                val ctx = appContext
+                io.github.gthibo.leavenlock.service.AutoLockNotification.postDeparture(
+                    ctx,
+                    ctx.getString(io.github.gthibo.leavenlock.R.string.departure_title_skipped),
+                    "$NOTICE_NO_WALKAWAY · ${ctx.getString(io.github.gthibo.leavenlock.R.string.departure_not_locked)}",
+                )
+            }
+        } catch (c: kotlinx.coroutines.CancellationException) {
+            throw c
+        } catch (_: Exception) {
+            // A notification problem never breaks the flow.
+        }
+    }
+
+    /**
+     * One live status read (wakes the car) when the cached snapshot is too old to decide on.
+     * Falls back to [cached] on failure, which [LockPolicy] then skips as too old.
+     */
+    private suspend fun readLiveStatus(
+        client: io.github.gthibo.leavenlock.data.bluelink.BlueLinkClient,
+        vehicleId: String,
+        cached: io.github.gthibo.leavenlock.data.bluelink.model.VehicleStatus,
+    ): io.github.gthibo.leavenlock.data.bluelink.model.VehicleStatus {
+        val age = if (cached.timestamp > 0L) " (last report ${formatAge(clock() - cached.timestamp)} ago)" else ""
+        log.add(LogLevel.INFO, "Hyundai's saved status is out of date$age — asking the car directly…")
+        return try {
+            kotlinx.coroutines.withTimeout(LIVE_STATUS_TIMEOUT_MS) {
+                client.status(vehicleId, forceRefresh = true)
+            }
+        } catch (timeout: kotlinx.coroutines.TimeoutCancellationException) {
+            log.add(LogLevel.WARN, "The car didn't answer within ${LIVE_STATUS_TIMEOUT_MS / 1000}s.")
+            cached
+        } catch (c: kotlinx.coroutines.CancellationException) {
+            throw c
+        } catch (e: Exception) {
+            log.add(LogLevel.WARN, "Couldn't get a live status: ${e.message ?: e.javaClass.simpleName}.")
+            cached
+        }
+    }
+
+    private fun formatAge(ms: Long): String {
+        val minutes = ms / 60_000L
+        return when {
+            minutes < 60 -> "$minutes min"
+            minutes < 48 * 60 -> "${minutes / 60} h"
+            else -> "${minutes / (24 * 60)} days"
         }
     }
 
@@ -381,10 +482,7 @@ class AutoLockController @Inject constructor(
                 LogLevel.INFO,
                 "DRY RUN: would attempt to lock. No command sent; lock state unchanged."
             )
-            _state.value = _state.value.copy(
-                detection = DetectionState.SKIPPED,
-                graceRemaining = 0,
-            )
+            notLocked("Dry run, no lock sent")
             return
         }
 
@@ -444,7 +542,7 @@ class AutoLockController @Inject constructor(
                     onLocked(settings, status)
                     log.add(
                         LogLevel.SUCCESS,
-                        "A newer cached status reports locked."
+                        "Confirmed: the car now reports locked."
                     )
                     maybePostDeparture(settings, status, locked = true)
                     return
@@ -632,15 +730,21 @@ class AutoLockController @Inject constructor(
     }
 
     private companion object {
+        /** Confirm window when walk-away confirmation is optional (Bluetooth alone locks after it). */
         const val CONFIRM_TIMEOUT_MS = 20_000L
+        /** Confirm window when walk-away confirmation is required (no confirmation → skip). */
+        const val REQUIRED_CONFIRM_TIMEOUT_MS = 90_000L
         const val CONFIRM_LOCK_TIMEOUT_MS = 120_000L
         const val GEO_POLL_MS = 3_000L
         /** GPS wait per walk-away poll (the first poll warms GPS up; later ones are quick). */
         const val GEO_POLL_GPS_WAIT_MS = 3_000L
         const val STATUS_READ_ATTEMPTS = 3
         const val STATUS_READ_TIMEOUT_MS = 15_000L
+        /** Live reads wait on the car itself; the US client allows 90 s for those. */
+        const val LIVE_STATUS_TIMEOUT_MS = 95_000L
         const val VERIFY_ATTEMPTS = 3
         const val VERIFY_PAUSE_MS = 20_000L
+        const val NOTICE_NO_WALKAWAY = "Didn't confirm you walked away"
         const val NOTICE_NO_STATUS = "Couldn't reach Hyundai to check the car"
         const val NOTICE_SIGNED_OUT = "Signed out of BlueLink — sign in again"
         const val NOTICE_ERROR = "LEAVE/LOCK hit an error — check that your car is locked"

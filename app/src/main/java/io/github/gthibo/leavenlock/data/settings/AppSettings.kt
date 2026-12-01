@@ -38,6 +38,21 @@ enum class NotificationField(@StringRes val labelRes: Int, @StringRes val descri
 }
 
 /** User-tunable configuration. Persisted via DataStore. */
+/**
+ * Geofence radius limits. Phone GPS is usually only accurate to about 5-15 m (worse near
+ * buildings and in garages), so a smaller radius could "confirm" you left from GPS drift alone.
+ * 15 m ≈ 50 ft, 76 m ≈ 250 ft (still reachable on foot inside the 90 s confirm window).
+ */
+const val GEOFENCE_MIN_M = 15
+const val GEOFENCE_MAX_M = 76
+
+/** Metres to feet, rounded to the nearest 10 ft (the slider's step). */
+fun metersToDisplayFeet(meters: Int): Int = (Math.round(meters * 3.28084 / 10.0) * 10).toInt()
+
+/** Feet to whole metres, within the geofence limits. */
+fun feetToGeofenceMeters(feet: Int): Int =
+    Math.round(feet / 3.28084).toInt().coerceIn(GEOFENCE_MIN_M, GEOFENCE_MAX_M)
+
 data class AppSettings(
     val enabled: Boolean = false,
     val runMode: RunMode = RunMode.DRY_RUN,
@@ -100,11 +115,14 @@ data class AppSettings(
     val graceSeconds: Int = 45,
     val useBluetoothTrigger: Boolean = true,
     val useActivityRecognition: Boolean = true,
-    val useGeofence: Boolean = false,
+    // On for new installs: either signal proves you left, and a phone left in the car gives neither.
+    val useGeofence: Boolean = true,
+    // Stored in metres, shown in feet. Kept within GEOFENCE_MIN_M..GEOFENCE_MAX_M.
     val geofenceRadiusMeters: Int = 25,
     // Only lock if a walk-away signal (Activity Recognition or geofence) confirms you left;
-    // otherwise abort instead of proceeding on the Bluetooth disconnect alone.
-    val requireWalkAwayConfirmation: Boolean = false,
+    // otherwise skip instead of proceeding on the Bluetooth disconnect alone. On for new installs:
+    // it stops the car locking with the phone still inside.
+    val requireWalkAwayConfirmation: Boolean = true,
 
     // Lock reliability.
     // After locking, re-read the status and re-send once if the car still reports unlocked.

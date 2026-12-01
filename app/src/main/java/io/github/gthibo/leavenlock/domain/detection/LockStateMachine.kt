@@ -6,14 +6,15 @@ import io.github.gthibo.leavenlock.data.settings.AppSettings
  * Pure, side-effect-free transition logic. The orchestrator owns timers and I/O;
  * this class only computes the next state so it can be unit tested exhaustively.
  *
- * Confirmation policy: after the Bluetooth disconnect trigger, we require every
- * *enabled* corroborating signal (activity + geofence) before starting the grace
- * countdown. This keeps false positives low.
+ * Confirmation policy: after the Bluetooth disconnect trigger, any one *enabled*
+ * corroborating signal (activity or geofence) starts the grace countdown. Either is proof
+ * you left: a phone left in the car produces neither. Waiting for both only added delay
+ * and another way to miss the lock. With no signal enabled, the disconnect alone counts.
  */
 class LockStateMachine(private val settings: AppSettings) {
 
-    private var walkingConfirmed = !settings.useActivityRecognition
-    private var geofenceConfirmed = !settings.useGeofence
+    private var walkingConfirmed = false
+    private var geofenceConfirmed = false
 
     fun next(current: DetectionState, event: DetectionEvent): DetectionState = when (event) {
         DetectionEvent.Armed -> DetectionState.ARMED
@@ -44,5 +45,8 @@ class LockStateMachine(private val settings: AppSettings) {
     private fun promoteIfConfirming(current: DetectionState): DetectionState =
         if (current == DetectionState.CONFIRMING && allConfirmed()) DetectionState.GRACE else current
 
-    private fun allConfirmed(): Boolean = walkingConfirmed && geofenceConfirmed
+    private fun allConfirmed(): Boolean =
+        (!settings.useActivityRecognition && !settings.useGeofence) ||
+            (settings.useActivityRecognition && walkingConfirmed) ||
+            (settings.useGeofence && geofenceConfirmed)
 }
