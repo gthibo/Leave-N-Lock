@@ -81,6 +81,8 @@ import io.github.gthibo.leavenlock.ui.components.SegmentMeter
 import io.github.gthibo.leavenlock.ui.components.StatTile
 import io.github.gthibo.leavenlock.ui.components.cornerBleed
 import io.github.gthibo.leavenlock.ui.components.mutedText
+import io.github.gthibo.leavenlock.ui.permissions.MissingPermissionsCard
+import io.github.gthibo.leavenlock.ui.permissions.rememberMissingPermissions
 import io.github.gthibo.leavenlock.ui.theme.porcelain.Porcelain
 import io.github.gthibo.leavenlock.ui.theme.porcelain.PorcelainShape
 import io.github.gthibo.leavenlock.ui.theme.porcelain.PorcelainSpace
@@ -108,6 +110,7 @@ fun HomeScreen(
     val commandInFlight by viewModel.commandInFlight.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
+    val missingPermissions = rememberMissingPermissions()
     // null = no dialog; true = lock; false = unlock.
     var pendingCommand by remember { mutableStateOf<Boolean?>(null) }
     // The widget's "Unlock…" lands here: show the same confirmation as "Unlock now". The unlock
@@ -185,6 +188,10 @@ fun HomeScreen(
                         onToggle = viewModel::setEnabled,
                         onCancel = viewModel::cancel,
                     )
+                }
+                // Nearby devices / Notifications off: say what breaks and ask again.
+                if (missingPermissions.missing.isNotEmpty()) {
+                    item { MissingPermissionsCard(missingPermissions) }
                 }
                 if (vehicleStatus.needsReauth) {
                     item { ReauthBanner(onSignIn = onOpenLogin) }

@@ -8,6 +8,19 @@
 - **Plainer activity messages.** A normal lock no longer logs two "done" lines or yellow warnings
   while Hyundai's status catches up. Messages now say what happened in plain words, for example
   "Lock sent." and "Lock cancelled: you switched to Dry run."
+- **Permissions are asked one at a time, with the reason.** On first launch, LEAVE/LOCK used to
+  ask for four permissions before the welcome screens, with one line about each, and wouldn't
+  open until you allowed them all. Now the welcome screens come first. Each permission then gets
+  its own page saying what it's for and whether it's needed or recommended. It's only asked when
+  you tap Allow, and "Not now" moves on. Location and Physical activity are how LEAVE/LOCK
+  confirms you walked away (both checks are on by default), so allow at least one. If Nearby
+  devices or Notifications is off later, Home says what that breaks and offers to ask again.
+  Settings asks for location or physical activity when a feature that uses it is on.
+- **A privacy page in the welcome screens and Help.** Before any permission is asked, a page now
+  says what happens to your data: LEAVE/LOCK has no ads, analytics, tracking or server of its
+  own, your sign-in goes only to Hyundai, and your location and activity log stay on the phone.
+  It also names the one exception: with Remember parked location on, Android's address lookup
+  gets the parked spot to show its street name. Help has a matching Privacy section.
 
 ## [0.5.0] - 2026-11-30
 

@@ -92,7 +92,10 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
 - `tile/`, `widget/` (`AutoLockWidget`, pure `widgetActionFor` → `WidgetAction`),
   `work/StatusRefreshWorker`, `di/AppModule`.
 - `ui/` — Compose: `home/`, `settings/`, `login/`, `stats/`, `help/`, `about/`, `onboarding/`,
-  `permissions/`, `components/` (`Porcelain.kt`: the shared design pieces — `PgCard`, `PgButton`,
+  `permissions/` (`AppPermission`: the runtime permissions in welcome-page order with reason and
+  need strings, `applicable(sdk)`; `openAppInfo`; `MissingPermissionsCard` +
+  `rememberMissingPermissions` for Home. No gate in front of the app: `PermissionGate` is gone),
+  `components/` (`Porcelain.kt`: the shared design pieces — `PgCard`, `PgButton`,
   `PgSwitch`, `PgRadio`, `PgSlider`, `PgLabel`, `SegmentMeter`, `StatTile`, `SettingRow`,
   `PgField`, `PgTopBar`, `PorcelainMark`; `Hero.kt`: `HeroBanner`), `theme/` (`porcelain/` theme
   files copied from `design/`, `ThemeViewModel`), `AppNavigation`.
@@ -227,7 +230,17 @@ Host `https://api.telematics.hyundaiusa.com`. Verified against `hyundai_kia_conn
 - Pure functions in `domain`; Android/IO at the edges (`data`, `service`, `ui`).
 - ViewModels expose `StateFlow`; collect with `collectAsStateWithLifecycle`. Blocking
   Keystore/disk work runs on `Dispatchers.IO`.
-- Request permissions contextually (`ui/permissions/PermissionGate`).
+- Request permissions contextually, never all at once and never as a gate in front of the app.
+  `ui/permissions/AppPermission` lists the runtime permissions with their reason strings (Nearby
+  devices = needed, Notifications / Location / Physical activity = recommended, since
+  new installs turn both walk-away signals on by default;
+  `applicable()` drops ones a given Android version grants at install). The welcome flow has one
+  page per permission, asked only on "Allow" (a grant moves on; a refusal with no rationale left
+  shows "Open App info"). Home shows `MissingPermissionsCard` while Nearby devices or
+  Notifications is off. Settings asks when a feature needs one: Refresh devices → Nearby devices,
+  Activity confirmation → Physical activity (a grant re-sends START_WATCH so transitions register),
+  parked spot / geofence → fine location, then "Allow all the time" (`PermissionNotice`). The data
+  layer already checks each permission, so nothing crashes when one is missing.
 - Clock times on screen go through `ui/util/TimeFormat` (follows the phone's 12/24-hour setting;
   12-hour with AM/PM by default). Never hard-code `"HH:mm"`. Exceptions: the clipboard log export
   and backup filenames keep fixed 24-hour formats.
@@ -298,10 +311,14 @@ status on their side; during it a run skipped "Not locked — vehicle status too
 intended), then Home Refresh with a stale status, the "Not locked — <reason>" text and notice,
 and the geofence at 250 ft all worked. **Next:** install 0.5.0 over the release app, turn
 auto-lock on there, and uninstall the debug app (only one app should run auto-lock) — done:
-the phone runs only the 0.5.0 release app. **Open PR:** `claude/activity-runs` (Home's Recent
-activity shows one row per auto-lock run, plainer log messages; see 9). Needs a phone/car test
-before merging: a walk-away lock, a reconnect cancel and a "Not locked" skip each show as one
-row with the right headline, and tapping a row lists its steps.
+the phone runs only the 0.5.0 release app. **#38 is merged** (Home's Recent activity shows one
+row per auto-lock run, plainer log messages; car-tested 2026-11-30, see 9).
+**Open PR:** `claude/onboarding-permissions` (welcome pages first, then one page per permission,
+privacy page + Help Privacy section, Home permission card, Settings asks in context; see 9). Built
+2026-11-28/29 and approved on the phone then, but only committed on 2026-11-30, after 0.5.0;
+`main` (0.5.0, then #38) merged in. Needs a phone test before merging: a fresh install (or
+cleared data) walks welcome → how → safety → privacy → the permission pages; Home's card with
+Nearby devices or Notifications off; Settings asking for Physical activity / location in context.
 **Car test 2026-11-06 (Pixel 11 Pro, Ioniq 5, Armed): passed.** Three auto-locks, each confirmed
 on the first cached verify read about 70 s after walking away; the range in miles and the widget
 Unlock flow look right. One pre-lock status read timed out (15 s) and the retry worked. The
@@ -592,6 +609,31 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   status-retry lines plain. Started before #35 and finished after it: `main` merged in (no
   rebase); #35's paths are run steps too — the Demo line and live status read are steps, the
   "nothing can confirm you left" WARN and every `NOT_LOCKED` skip end the run with an outcome
-  line. Tests updated, 4 controller tests added or extended; 285 green, lint 0 errors. Also found (not a code issue): Android 16's notification
+  line. Tests updated, 4 controller tests added or extended; 285 green, lint 0 errors. Car test
+  2026-11-30 (Pixel 11 Pro, debug build): passed — a walk-away lock and two reconnect cancels each
+  showed as one row with the right headline; merged as #38. Also found (not a code issue): Android 16's notification
   organizer had bundled our notifications into silent Promotions and left a system group summary
   (`android.app.promotions`, badge on) that put a dot on the icon.
+- 2026-11-28 — Permissions in the welcome flow (`claude/onboarding-permissions`): `PermissionGate`
+  wrapped the whole app, so on first launch it showed before the welcome pages and asked for all
+  four permissions in one tap, with one line of reason each, and blocked the app until all were
+  granted. Removed. New `ui/permissions/AppPermission` + `openAppInfo` (moved from Settings),
+  `MissingPermissionsCard` on Home; onboarding pages are welcome, how, safety, one page per
+  applicable permission (icons: bluetooth, lock for notifications since there's no bell icon, pin,
+  route), then "Finish setup". Settings asks for Nearby devices / Physical activity / fine location
+  when their features need them (see §6). `AppPermissionTest` (3 tests).
+- 2026-11-29 — Privacy page (`claude/onboarding-permissions`): a "Your data stays on your phone"
+  page (new `ic_pg_shield`) sits between safety and the permission pages, and Help has a Privacy
+  section (`help_privacy_*`). The claims hold only while the app has no analytics/crash-reporting
+  SDK, talks to no host but `api.telematics.hyundaiusa.com`, keeps cloud backup off, and
+  reverse-geocodes only for Remember parked location (`LocationHelper.currentParkedPlace`). Adding
+  any other network call, SDK or geocode means updating `onboarding_privacy_body` and
+  `help_privacy_*_d` in the same change.
+- 2026-11-30 — Same branch, carried to a PR after 0.5.0: the work had stayed uncommitted in its
+  worktree. Committed, then `origin/main` (0.5.0) merged in (no rebase); only CHANGELOG and
+  this file conflicted. Since 0.5.0 turns Activity confirmation, Geofence confirmation and
+  "Require walk-away confirmation" on for new installs, the Location and Physical activity pages
+  are now "Recommended" (was "Optional", string `perm_need_optional` removed) and their copy says
+  allowing neither means a required confirmation can't happen. Privacy text re-checked against
+  0.5.0: the live status read (`refresh: true`, `ManualStatusRead`) still goes only to Hyundai's
+  host, so no change. New `## [Unreleased]` CHANGELOG heading with the two entries.

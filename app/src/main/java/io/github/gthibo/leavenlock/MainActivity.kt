@@ -20,7 +20,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gthibo.leavenlock.data.settings.ThemeMode
 import io.github.gthibo.leavenlock.ui.AppNavigation
-import io.github.gthibo.leavenlock.ui.permissions.PermissionGate
 import io.github.gthibo.leavenlock.ui.theme.ThemeViewModel
 import io.github.gthibo.leavenlock.ui.theme.porcelain.PorcelainTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -56,12 +55,12 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    PermissionGate {
-                        AppNavigation(
-                            unlockRequested = unlockRequested,
-                            onUnlockRequestHandled = { unlockRequested = false },
-                        )
-                    }
+                    // No permission gate: the welcome flow asks for each permission with its reason,
+                    // Home warns about missing ones, and Settings asks when a feature needs one.
+                    AppNavigation(
+                        unlockRequested = unlockRequested,
+                        onUnlockRequestHandled = { unlockRequested = false },
+                    )
                 }
             }
         }
