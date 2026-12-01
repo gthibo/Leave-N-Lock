@@ -34,8 +34,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gthibo.leavenlock.R
 import io.github.gthibo.leavenlock.data.metrics.ApiCall
 import io.github.gthibo.leavenlock.data.metrics.ApiOutcome
-import io.github.gthibo.leavenlock.domain.LogEntry
-import io.github.gthibo.leavenlock.domain.LogLevel
 import io.github.gthibo.leavenlock.ui.components.ButtonVariant
 import io.github.gthibo.leavenlock.ui.components.Hairline
 import io.github.gthibo.leavenlock.ui.components.PgButton
@@ -61,7 +59,6 @@ fun StatsScreen(
     viewModel: StatsViewModel = hiltViewModel(),
 ) {
     val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
-    val log by viewModel.log.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val copyActionLabel = stringResource(R.string.action_copy)
@@ -71,8 +68,6 @@ fun StatsScreen(
     // Captured in composable scope so they can be used inside click lambdas.
     val clearCallsTitle = stringResource(R.string.stats_clear_calls_title)
     val clearCallsMsg = stringResource(R.string.stats_clear_calls_msg)
-    val clearLogTitle = stringResource(R.string.stats_clear_log_title)
-    val clearLogMsg = stringResource(R.string.stats_clear_log_msg)
 
     confirm?.let { pending ->
         AlertDialog(
@@ -160,26 +155,6 @@ fun StatsScreen(
                     { context.copyToClipboard("LEAVE/LOCK API calls", snapshot.calls.toClipboardText()) }
                 } else null,
             )
-
-            // Activity log.
-            SectionWithAction(
-                title = stringResource(R.string.stats_sec_log),
-                actionLabel = stringResource(R.string.stats_clear),
-                onAction = {
-                    confirm = ConfirmAction(clearLogTitle, clearLogMsg, viewModel::clearLog)
-                },
-                content = {
-                    if (log.isEmpty()) {
-                        Text(stringResource(R.string.stats_no_activity), style = PorcelainText.body, color = mutedText)
-                    } else {
-                        log.take(50).forEach { LogRow(it) }
-                    }
-                },
-                secondaryLabel = copyActionLabel.takeIf { log.isNotEmpty() },
-                onSecondary = if (log.isNotEmpty()) {
-                    { context.copyToClipboard("LEAVE/LOCK activity log", log.toClipboardText()) }
-                } else null,
-            )
         }
     }
 }
@@ -255,26 +230,6 @@ private fun ApiCallRow(call: ApiCall) {
             Text(call.operation, style = PorcelainText.bodySm, modifier = Modifier.weight(1f))
             Text("${call.durationMs}ms", style = PorcelainText.data, color = mutedText)
             Text(call.outcome.name, style = PorcelainText.label)
-        }
-    }
-}
-
-@Composable
-private fun LogRow(entry: LogEntry) {
-    val time = TimeFormat.clock(LocalContext.current, entry.timestamp, seconds = true)
-    val c = Porcelain.colors
-    val color = when (entry.level) {
-        LogLevel.SUCCESS -> c.teal
-        LogLevel.WARN -> c.signal
-        LogLevel.ERROR -> c.danger
-        LogLevel.INFO -> c.lineStrong
-    }
-    Column {
-        Hairline()
-        Row(Modifier.fillMaxWidth().padding(vertical = PorcelainSpace.s2), horizontalArrangement = Arrangement.spacedBy(PorcelainSpace.s2)) {
-            OutcomePixel(color)
-            Text(time, style = PorcelainText.data, color = mutedText)
-            Text(entry.message, style = PorcelainText.bodySm, modifier = Modifier.weight(1f))
         }
     }
 }

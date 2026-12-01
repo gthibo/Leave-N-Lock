@@ -328,7 +328,7 @@
     <string name="set_battery_settings">Battery settings</string>
     <string name="set_app_info">App info</string>
     <string name="set_diag_intro">See detailed API metrics: call durations, success rate, rate-limit status, and logs.</string>
-    <string name="set_open_stats">Open API statistics</string>
+    <string name="set_open_stats">Open diagnostics</string>
     <string name="set_help_intro">New here? The help page explains every setting and how automatic locking works.</string>
     <string name="set_open_help">Open help &amp; tutorial</string>
     <string name="sec_about">About</string>
@@ -371,13 +371,12 @@
     <string name="login_demo">Skip and use Demo mode instead</string>
 
     <!-- Stats -->
-    <string name="stats_title">API statistics</string>
+    <string name="stats_title">Diagnostics</string>
     <string name="stats_clear">Clear</string>
     <string name="stats_sec_session">Session</string>
     <string name="stats_sec_rate">Rate limiting</string>
     <string name="stats_sec_totals">Totals</string>
     <string name="stats_sec_recent">Recent API calls</string>
-    <string name="stats_sec_log">Activity log</string>
     <string name="stats_mode">Mode</string>
     <string name="stats_mode_demo">Demo (simulated)</string>
     <string name="stats_mode_live">Live</string>
@@ -398,8 +397,6 @@
     <string name="stats_clear_calls_title">Clear API calls?</string>
     <string name="stats_clear_calls_msg">This removes the recorded call history.</string>
     <string name="stats_no_calls">No API calls yet.</string>
-    <string name="stats_clear_log_title">Clear activity log?</string>
-    <string name="stats_clear_log_msg">This removes the recent activity entries.</string>
     <string name="stats_no_activity">No activity yet.</string>
 
     <!-- Help -->
@@ -482,17 +479,15 @@
     <string name="help_timing_1_t">Grace period</string>
     <string name="help_timing_1_d">How many seconds LEAVE/LOCK waits after the trigger before it locks. This is your window to get back in or cancel. Shorter = quicker locking; longer = more safety margin. Default is 45s.</string>
 
-    <string name="help_sec_diag">Diagnostics — API statistics</string>
+    <string name="help_sec_diag">Diagnostics</string>
     <string name="help_diag_1_t">Session</string>
-    <string name="help_diag_1_d">Live/demo mode, command mode, account, and selected vehicle at a glance.</string>
+    <string name="help_diag_1_d">Live or demo, Dry run or Armed, account, and selected vehicle at a glance.</string>
     <string name="help_diag_2_t">Rate limiting</string>
     <string name="help_diag_2_d">BlueLink limits how often you can send commands. If you hit the limit, this shows a cooldown so you know when to try again.</string>
     <string name="help_diag_3_t">Totals</string>
     <string name="help_diag_3_d">Total API calls, success rate, failures, and average response time.</string>
     <string name="help_diag_4_t">Recent API calls</string>
     <string name="help_diag_4_d">Every call with its duration and outcome — handy for spotting slow or failing requests.</string>
-    <string name="help_diag_5_t">Activity log</string>
-    <string name="help_diag_5_d">The same human-readable events shown on the home screen.</string>
 
     <string name="help_sec_perms">Permissions &amp; why they\'re needed</string>
     <string name="help_perms_1_t">Bluetooth</string>

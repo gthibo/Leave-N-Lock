@@ -96,7 +96,8 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
   `work/StatusRefreshWorker`, `di/AppModule`.
 - `ui/` — Compose: `home/`, `activity/` (`ActivityPresentation` pure `rowText`/`dayGroups`, `ActivityRow`
   `ActivityItemRow`, `ActivityScreen` + `ActivityViewModel`: the full log by day with Copy / Share /
-  Clear), `settings/`, `login/`, `stats/`, `help/`, `about/`, `onboarding/`,
+  Clear), `settings/`, `login/`, `stats/` (the Diagnostics screen: session, rate limiting, totals,
+  recent API calls; pure `commandModeLabel`), `help/`, `about/`, `onboarding/`,
   `permissions/` (`AppPermission`: the runtime permissions in welcome-page order with reason and
   need strings, `applicable(sdk)`; `openAppInfo`; `MissingPermissionsCard` +
   `rememberMissingPermissions` for Home. No gate in front of the app: `PermissionGate` is gone),
@@ -153,7 +154,7 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
    Receivers don't log the trigger: they pass a `RunTrigger` to `AutoLockService.start` (intent
    extra) and the controller logs its message first. Home shows 5 compact rows with short results
    (headline/detail from `LogEntry`); "Full log" opens the Activity screen (day groups, Copy, Share,
-   Clear). Tap a row for its steps. Stats still has its flat log and Copy until part 3. A new end of a run must
+   Clear). Tap a row for its steps. A new end of a run must
    be an outcome line, or Home shows the run's latest step instead. A line outside any run that
    leads into the next one passes `prelude = true` (today only the Bluetooth receiver's "Arrived
    at the car — geofence armed."): `activityItems()` puts it first in the steps of the next run
@@ -233,7 +234,7 @@ Host `https://api.telematics.hyundaiusa.com`. Verified against `hyundai_kia_conn
 - Network: `network_security_config.xml` forbids cleartext, trusts system CAs only. An OkHttp
   `CertPins` pinner is wired but empty (no-op) until real SPKI pins are supplied.
 - Login screen uses `FLAG_SECURE`. Ktor request logging stays off; never log credentials,
-  PIN, tokens, VINs or auth headers. The Activity log (shown on Home and the Activity screen, copied or shared from the Activity screen (and still from Stats)) never
+  PIN, tokens, VINs or auth headers. The Activity log (shown on Home and the Activity screen, copied or shared from the Activity screen) never
   holds the account email either.
   The log is saved in `files/activity_log.json` (newest 500, `FileActivityLogStore`), excluded from
   backup and device transfer like everything else. Error lines log exception class names only,
@@ -730,3 +731,11 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   changed). Failure reasons from `UsBlueLinkClient` are fixed text, so they're kept. Tests:
   `MeteredBlueLinkClientTest` (exception tests expect class names; new email/`url=` test),
   new `ApiMetricsScrubTest` (4 tests).
+- 2026-12-01 — UI refresh part 3, Diagnostics (`claude/ui-refresh-3-diagnostics`; spec 5.6, plan
+  `docs/superpowers/plans/2026-12-01-ui-refresh-3-diagnostics.md`). "API statistics" is now
+  "Diagnostics" (title, Settings button "Open diagnostics", Help section). Its Activity log section
+  and Clear are gone (the log lives on the Activity screen); `StatsViewModel` no longer injects
+  `ActivityLog`. "Command mode" shows "Dry run" / "Armed" via pure `ui/stats/commandModeLabel`
+  (`DiagnosticsTextTest`, 2 tests). Package and route stay `stats`. API-call rows still show
+  `ApiOutcome` names. Checked on the API 37 emulator (Demo, Dry run and Armed, light at 1.15×,
+  dark at 1.0×, Help). 339 tests, lint 0 errors.
