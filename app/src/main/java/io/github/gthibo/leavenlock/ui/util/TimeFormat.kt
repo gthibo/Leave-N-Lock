@@ -20,6 +20,9 @@ object TimeFormat {
     fun dateAndClock(context: Context, epochMs: Long): String =
         format(context, epochMs, "MMMdjm")
 
+    /** e.g. "Sun, Nov 29". */
+    fun dayHeader(context: Context, epochMs: Long): String = format(context, epochMs, "EEEMMMd")
+
     /** [skeleton] uses "j", which [pattern] swaps for the device's hour style. */
     private fun format(context: Context, epochMs: Long, skeleton: String): String {
         val locale = Locale.getDefault()

@@ -59,6 +59,7 @@ private fun AppNavHost(
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenHelp = { navController.navigate(Routes.HELP) },
                 onOpenLogin = { navController.navigate(Routes.LOGIN) },
+                onOpenActivity = {},
                 unlockRequested = unlockRequested,
                 onUnlockRequestHandled = onUnlockRequestHandled,
             )

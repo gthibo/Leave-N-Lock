@@ -37,13 +37,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,9 +56,9 @@ import io.github.gthibo.leavenlock.data.settings.RunMode
 import io.github.gthibo.leavenlock.domain.ActivityItem
 import io.github.gthibo.leavenlock.domain.LogEntry
 import io.github.gthibo.leavenlock.domain.activityItems
-import io.github.gthibo.leavenlock.domain.LogLevel
 import io.github.gthibo.leavenlock.domain.ManualCommand
 import io.github.gthibo.leavenlock.domain.detection.DetectionState
+import io.github.gthibo.leavenlock.ui.activity.ActivityItemRow
 import io.github.gthibo.leavenlock.ui.components.BrandLockup
 import io.github.gthibo.leavenlock.ui.components.ButtonVariant
 import io.github.gthibo.leavenlock.ui.components.CardTone
@@ -89,15 +86,14 @@ import io.github.gthibo.leavenlock.ui.theme.porcelain.Porcelain
 import io.github.gthibo.leavenlock.ui.theme.porcelain.PorcelainShape
 import io.github.gthibo.leavenlock.ui.theme.porcelain.PorcelainSpace
 import io.github.gthibo.leavenlock.ui.theme.porcelain.PorcelainText
-import io.github.gthibo.leavenlock.ui.util.copyToClipboard
 import io.github.gthibo.leavenlock.ui.util.TimeFormat
-import io.github.gthibo.leavenlock.ui.util.toClipboardText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenHelp: () -> Unit,
+    onOpenActivity: () -> Unit,
     onOpenLogin: () -> Unit = {},
     unlockRequested: Boolean = false,
     onUnlockRequestHandled: () -> Unit = {},
@@ -301,22 +297,10 @@ fun HomeScreen(
                     }
                 }
                 item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = PorcelainSpace.s2),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Eyebrow(stringResource(R.string.home_recent_activity))
-                        if (log.isNotEmpty()) {
-                            PgButton(
-                                text = stringResource(R.string.action_copy),
-                                onClick = { context.copyToClipboard("LEAVE/LOCK activity log", log.toClipboardText()) },
-                                variant = ButtonVariant.Ghost,
-                            )
-                        }
-                    }
+                    Eyebrow(stringResource(R.string.home_recent_activity), modifier = Modifier.padding(top = PorcelainSpace.s2))
                 }
                 item { ActivityLogCard(log) }
+                if (log.isNotEmpty()) item { FullLogLink(onOpenActivity) }
             }
         }
     }
@@ -682,10 +666,16 @@ private fun AnimatedStatTile(icon: Int, value: String, label: String) {
 }
 
 // ── Activity log ────────────────────────────────────────────────────
-/** Recent activity: one row per auto-lock run (tap for its steps), newest first. */
+/** Recent activity: up to [HOME_ACTIVITY_ITEMS] compact rows (tap a run for its steps), newest first. */
 @Composable
 private fun ActivityLogCard(log: List<LogEntry>) {
     val items = remember(log) { activityItems(log).take(HOME_ACTIVITY_ITEMS) }
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(ACTIVITY_NOW_TICK_MS)
+            value = System.currentTimeMillis()
+        }
+    }
     PgCard(contentPadding = PaddingValues(horizontal = PorcelainSpace.s5, vertical = PorcelainSpace.s2), spacing = 0.dp) {
         if (items.isEmpty()) {
             Text(
@@ -697,86 +687,38 @@ private fun ActivityLogCard(log: List<LogEntry>) {
         } else {
             items.forEachIndexed { i, item ->
                 if (i > 0) Hairline()
-                when (item) {
-                    is ActivityItem.Single -> LogRow(item.entry)
-                    is ActivityItem.Run -> key(item.id) { RunRow(item) }
+                key(if (item is ActivityItem.Run) item.id else item.timestamp) {
+                    ActivityItemRow(item, now)
                 }
             }
         }
     }
 }
 
+/** The link under Home's activity card that opens the full Activity screen. */
+@Composable
+private fun FullLogLink(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = PorcelainSpace.s1),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(PorcelainSpace.s2),
+    ) {
+        Text(stringResource(R.string.activity_full_log), style = PorcelainText.bodyStrong, color = Porcelain.colors.teal)
+        PgIcon(R.drawable.ic_pg_arrow_right, contentDescription = null, size = 16.dp, tint = Porcelain.colors.teal)
+    }
+}
+
 /** How often Home re-checks whether the vehicle status is still fresh for the Lock button. */
 private const val BUTTON_FRESHNESS_TICK_MS = 30_000L
 
-/** How many runs / lines Home shows; Stats keeps the full log. */
-private const val HOME_ACTIVITY_ITEMS = 10
+/** How often the activity rows' clock moves on (day labels roll over at midnight). */
+private const val ACTIVITY_NOW_TICK_MS = 60_000L
 
-@Composable
-private fun RunRow(run: ActivityItem.Run) {
-    var expanded by rememberSaveable(run.id) { mutableStateOf(false) }
-    // Still going (or stopped without a result line): show the latest step as the headline.
-    val headline = run.outcome ?: run.steps.last()
-    val toggleLabel = stringResource(if (expanded) R.string.home_run_hide_steps else R.string.home_run_show_steps)
-    Column(Modifier.animateContentSize()) {
-        LogRow(
-            entry = headline.copy(timestamp = run.timestamp),
-            level = if (run.outcome != null) headline.level else LogLevel.INFO,
-            detail = pluralStringResource(R.plurals.home_run_steps, run.steps.size, run.steps.size) +
-                " · " + toggleLabel,
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .clickable(onClickLabel = toggleLabel) { expanded = !expanded },
-        )
-        if (expanded) {
-            Column(Modifier.padding(start = PorcelainSpace.s5, bottom = PorcelainSpace.s2)) {
-                run.steps.forEach { LogRow(it, compact = true) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LogRow(
-    entry: LogEntry,
-    modifier: Modifier = Modifier,
-    level: LogLevel = entry.level,
-    detail: String? = null,
-    compact: Boolean = false,
-) {
-    val context = LocalContext.current
-    val time = remember(entry.timestamp) { TimeFormat.clock(context, entry.timestamp, seconds = true) }
-    val c = Porcelain.colors
-    val color = when (level) {
-        LogLevel.SUCCESS -> c.teal
-        LogLevel.WARN -> c.signal
-        LogLevel.ERROR -> c.danger
-        LogLevel.INFO -> c.lineStrong
-    }
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = if (compact) PorcelainSpace.s1 else PorcelainSpace.s2),
-        horizontalArrangement = Arrangement.spacedBy(PorcelainSpace.s3),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Box(
-            Modifier
-                .padding(top = 7.dp)
-                .size(6.dp)
-                .background(color),
-        )
-        Text(time, style = PorcelainText.data, color = mutedText)
-        Column(Modifier.weight(1f)) {
-            Text(
-                entry.message,
-                style = PorcelainText.body,
-                color = if (compact) mutedText else Color.Unspecified,
-            )
-            if (detail != null) Text(detail, style = PorcelainText.data, color = mutedText)
-        }
-    }
-}
+/** How many rows Home shows; the Activity screen keeps the full log. */
+private const val HOME_ACTIVITY_ITEMS = 5
 
 /** A check or lock is running (as opposed to a settled outcome or resting). */
 private fun DetectionState.isInFlight(): Boolean =
