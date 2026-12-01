@@ -9,6 +9,8 @@ import io.github.gthibo.leavenlock.data.metrics.ApiOutcome
 /**
  * Decorator that times every [BlueLinkClient] call and records the outcome into [ApiMetrics].
  * It records only operation name / duration / outcome — never tokens, VINs, or account data.
+ * A thrown exception is recorded by class name only: its message can hold the request URL,
+ * which for some US endpoints contains the account email.
  */
 class MeteredBlueLinkClient(
     private val delegate: BlueLinkClient,
@@ -49,7 +51,7 @@ class MeteredBlueLinkClient(
             metrics.record(op, (System.nanoTime() - start) / 1_000_000, outcome)
             return value
         } catch (t: Throwable) {
-            metrics.record(op, (System.nanoTime() - start) / 1_000_000, ApiOutcome.FAILURE, t.message)
+            metrics.record(op, (System.nanoTime() - start) / 1_000_000, ApiOutcome.FAILURE, failureDetail(t))
             throw t
         }
     }
@@ -62,7 +64,7 @@ class MeteredBlueLinkClient(
         val result = try {
             block()
         } catch (t: Throwable) {
-            metrics.record(op, (System.nanoTime() - start) / 1_000_000, ApiOutcome.FAILURE, t.message)
+            metrics.record(op, (System.nanoTime() - start) / 1_000_000, ApiOutcome.FAILURE, failureDetail(t))
             throw t
         }
         val outcome = when (result) {
@@ -75,4 +77,7 @@ class MeteredBlueLinkClient(
         metrics.record(op, (System.nanoTime() - start) / 1_000_000, outcome, detail)
         return result
     }
+
+    private fun failureDetail(t: Throwable): String =
+        t.javaClass.simpleName.ifBlank { "Exception" }
 }
