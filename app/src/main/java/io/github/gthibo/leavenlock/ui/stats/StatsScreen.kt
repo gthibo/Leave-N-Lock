@@ -105,7 +105,7 @@ fun StatsScreen(
             // Session / connection.
             Section(stringResource(R.string.stats_sec_session)) {
                 KeyValue(stringResource(R.string.stats_mode), if (settings.demoMode) stringResource(R.string.stats_mode_demo) else stringResource(R.string.stats_mode_live))
-                KeyValue(stringResource(R.string.stats_command_mode), settings.runMode.name)
+                KeyValue(stringResource(R.string.stats_command_mode), stringResource(commandModeLabel(settings.runMode)))
                 KeyValue(stringResource(R.string.stats_account), settings.accountEmail ?: stringResource(R.string.set_not_signed_in))
                 KeyValue(stringResource(R.string.stats_vehicle), settings.vehicleNickname ?: stringResource(R.string.stats_none_selected))
             }
