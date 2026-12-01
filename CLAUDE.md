@@ -101,7 +101,21 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
 ### 4a. "I left the car" detection
 1. **Primary trigger:** car Bluetooth `ACL_DISCONNECTED` (user picks the paired device).
 2. **Confirmation (optional):** Activity Recognition (→ walking) and/or geofence distance polling
-   during the confirm window. `requireWalkAwayConfirmation` makes them mandatory.
+   during the confirm window. **Any one enabled signal confirms** (`LockStateMachine`); with none
+   enabled the disconnect alone moves on. `requireWalkAwayConfirmation` makes a signal mandatory;
+   with it on and both signals off, the run skips straight away with a WARN and a "not locked"
+   notice (it used to lock on Bluetooth alone). New-install defaults: `useActivityRecognition`,
+   `useGeofence`, `requireWalkAwayConfirmation` all true (existing installs keep their stored
+   values: `SettingsRepository.update` writes every key). Geofence radius is stored in metres,
+   shown in feet (`metersToDisplayFeet` / `feetToGeofenceMeters`, 50–250 ft in 10 ft steps) and
+   clamped to `GEOFENCE_MIN_M` 15..`GEOFENCE_MAX_M` 76 on read and write: phone GPS is usually
+   only good to 5–15 m, so a smaller radius can be "crossed" by drift. The poll stops after the
+   first "Moved beyond" (one log line). The window is
+   `CONFIRM_TIMEOUT_MS` (20 s; afterwards Bluetooth alone moves on to the grace countdown) or,
+   when confirmation is required, `REQUIRED_CONFIRM_TIMEOUT_MS` (90 s; afterwards the run is
+   skipped). Activity Recognition often reports walking only after 30–60 s, so 20 s skipped real
+   walk-aways. A Demo-mode run logs "Demo mode is on: using a simulated car, not your real one."
+   first, and Home shows `DemoModeBanner` at the top while `demoMode` is on.
    **Parked spot** (`rememberParkedLocation`): at the start of a run the controller launches
    `rememberParkedSpot()` beside the evaluation (`parkedJob`, so a ~20 s GPS wait never delays
    the lock); `cancel()` cancels it (a reconnect means it wasn't a parking spot). It logs a WARN
@@ -112,21 +126,30 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
    left.". If the geofence is on but has no starting fix, a WARN says so. A skip for "no walk-away
    confirmation" calls `refreshStatusAfterSkip()`: one cached `status(forceRefresh = false)` read
    saved to `StatusCache` (best effort, silent on failure, never a live read), so Home / widget /
-   notification don't keep the previous run's lock state.
+   notification don't keep the previous run's lock state. It then posts a "Didn't confirm you
+   walked away · Not locked" departure notice (`postWalkAwaySkip`) unless that read shows a
+   fresh LOCKED.
 3. State flow: `IDLE → (ARMED) → CONFIRMING → GRACE → VERIFYING → (AWAITING_CONFIRM) → LOCKING →
-   LOCKED / SKIPPED / NOT_LOCKED_OPEN / SENT_UNVERIFIED / ERROR`; reconnect or cancel → `ABORTED` (a car Bluetooth reconnect mid-run logs "Car Bluetooth reconnected —
+   LOCKED / SKIPPED / NOT_LOCKED_OPEN / NOT_LOCKED / SENT_UNVERIFIED / ERROR`. `SKIPPED` ("Already
+   secure") is only for a fresh "Already locked"; every other skip that leaves the car unlocked is
+   `NOT_LOCKED` with `AutoLockUiState.skipReason` (via `notLocked(reason)`: status too old /
+   unknown, engine on, walk-away not confirmed, nothing can confirm, outside active hours, dry
+   run), shown as "Not locked — <reason>" on Home and in the run notification; reconnect or cancel → `ABORTED` (a car Bluetooth reconnect mid-run logs "Car Bluetooth reconnected —
    auto-lock cancelled." via `cancel(reason)`). When adding a
    `DetectionState`, also add it to `isTerminal()` in `AutoLockService`.
    **Activity log runs:** every line the controller writes during a run goes through `note()`,
    which tags it with that run's `runId` (set at the start of `runEvaluation`, cleared in its
    `finally`; `cancel()` and `rememberParkedSpot` use the id they captured). The line that ends a
-   run passes `outcome = true` (every `fail()`, skip, cancel, dry run, locked, unverified).
+   run passes `outcome = true` (every `fail()`, skip incl. each `NOT_LOCKED` reason, cancel, dry
+   run, locked, unverified).
    Receivers don't log the trigger: they pass a `RunTrigger` to `AutoLockService.start` (intent
    extra) and the controller logs its message first. Home shows one row per run (outcome as
    headline, tap for steps, 10 items); Stats keeps the flat log and Copy. A new end of a run must
    be an outcome line, or Home shows the run's latest step instead.
 4. `AutoLockController` owns the grace timer, the pre-lock status read (up to 3 tries, 15 s
-   each), `LockPolicy.decide`, the lock call with a retry window (exponential backoff), the
+   each; if the cached snapshot isn't `LockPolicy.isFresh` (≤ 5 min), one live
+   `status(forceRefresh = true)` read via `readLiveStatus`, 95 s cap, falling back to the stale
+   snapshot, which then skips as "Vehicle status too old"), `LockPolicy.decide`, the lock call with a retry window (exponential backoff), the
    post-lock verify, and the one-off departure / failure notifications (`failAndNotify`), so a
    give-up is never silent. When Hyundai reports the lock command done, the controller saves the
    LOCKED status to `StatusCache` as a command right away (the Home card updates like a manual
@@ -145,8 +168,11 @@ Host `https://api.telematics.hyundaiusa.com`. Verified against `hyundai_kia_conn
 - **Status:** `GET /ac/v2/rcs/rvs/vehicleStatus`. `forceRefresh = false` → header `refresh: false`
   (Hyundai's cached snapshot); `forceRefresh = true` → `refresh: true` (wakes the car for a live
   reading; 90 s timeout instead of the app-wide 30 s, when `HttpTimeout` is installed). Live reads
-  drain the 12V battery and count toward Hyundai's limits, so only the auto-lock verify step uses
-  them; Home, the widget worker and the pre-lock read stay cached. `dateTime` → `timestamp` +
+  drain the 12V battery and count toward Hyundai's limits, so they happen only when the cached
+  snapshot is too old to trust or as a last resort: the pre-lock read (`readLiveStatus`) and
+  Home's Refresh button / pull (`ManualStatusRead`) when the snapshot isn't `LockPolicy.isFresh`,
+  and the verify step's final try. App open and the widget worker stay cached (never wake the
+  car). The snapshot only updates when the car reports in, so it can be a day old. `dateTime` → `timestamp` +
   `reportedAtEpochMs`; `LockPolicy` skips if the report is missing, in the future or > 5 min old.
 - **Range:** `evStatus.drvDistance[0].rangeByFuel.totalAvailableRange`, else `dte`, each
   `{value, unit}`; unit 1 = km (converted), 2/3 = miles (`DISTANCE_UNITS` in
@@ -169,6 +195,8 @@ Host `https://api.telematics.hyundaiusa.com`. Verified against `hyundai_kia_conn
   refused (dry run, wrong PIN, no vehicle, session expired), and play no sound: sounds stay
   reserved for auto-lock.
 - `demoMode` swaps in `FakeBlueLinkClient`.
+- `LockPolicy.decide` checks report age **before** lock state: Hyundai's cached snapshot can be a
+  day old, and a stale LOCKED once skipped an unlocked car as "Already locked".
 - Always read status and run `LockPolicy.decide` before locking: skip if already locked, engine
   running, unknown/stale status, or (default on) a door/window open.
 - Tests never touch the real BlueLink API; use `FakeBlueLinkClient` or Ktor `MockEngine`.
@@ -259,8 +287,21 @@ Read `design/README.md` before any UI, theme, icon, copy or notification work.
   GitHub Release (signed if the `RELEASE_*` secrets exist).
 
 ## 8. Open TODOs / known gaps
-**Where we left off (2026-11-26):** `main` holds everything and is pushed, including the widget
-Unlock… button and the refreshed app icon. The GitHub Actions Dependabot bumps are merged.
+**Where we left off (2026-11-30):** `main` holds everything and is pushed. **v0.5.0 is the
+release of PR #35** (versionCode 5; tag `v0.5.0`): fresh status before locking (live read when
+Hyundai's snapshot is > 5 min old), `NOT_LOCKED` + skip reason instead of "Already secure",
+either walk-away signal confirms, 90 s required window, new-install defaults AR + geofence +
+require on, geofence radius in feet (50–250 ft), Home Refresh asks the car when stale, Demo mode
+banner. **Car test 2026-11-30 (Pixel 11 Pro, debug build of `main`): passed** — walk-away
+auto-lock confirmed by the verify step (after Hyundai fixed an outage that had frozen the car's
+status on their side; during it a run skipped "Not locked — vehicle status too old", as
+intended), then Home Refresh with a stale status, the "Not locked — <reason>" text and notice,
+and the geofence at 250 ft all worked. **Next:** install 0.5.0 over the release app, turn
+auto-lock on there, and uninstall the debug app (only one app should run auto-lock) — done:
+the phone runs only the 0.5.0 release app. **Open PR:** `claude/activity-runs` (Home's Recent
+activity shows one row per auto-lock run, plainer log messages; see 9). Needs a phone/car test
+before merging: a walk-away lock, a reconnect cancel and a "Not locked" skip each show as one
+row with the right headline, and tapping a row lists its steps.
 **Car test 2026-11-06 (Pixel 11 Pro, Ioniq 5, Armed): passed.** Three auto-locks, each confirmed
 on the first cached verify read about 70 s after walking away; the range in miles and the widget
 Unlock flow look right. One pre-lock status read timed out (15 s) and the retry worked. The
@@ -276,9 +317,9 @@ cancel, widget Lock/Unlock…, start chime + lock sound, What's new. Dependabot 
 too (setup-java 6, Gradle wrapper 9.9.0, play-services-location 21.4.0,
 accompanist-permissions 0.37.3, turbine 1.2.1, mockk 1.14.12); CI green on the combined `main`.
 **v0.3.0 is released** (PR #25, tag on c62363b; signed with the same cert as 0.2.0) and holds
-everything below plus targetSdk 37 and Dependabot #15–#20. **v0.4.0 is prepared**
-(`release/0.4.0`: versionCode 4, changelog dated 2026-11-27) with the 2026-11-27 phone-test
-fixes (#26–#32; all confirmed on the Pixel); tag `v0.4.0` on `main` after the release PR merges.
+everything below plus targetSdk 37 and Dependabot #15–#20. **v0.4.0 is released**
+(PR #33, tag `v0.4.0`; versionCode 4) with the 2026-11-27 phone-test fixes (#26–#32; all
+confirmed on the Pixel).
 **The security-crypto
 replacement is merged** (PR #22, squash 857b1e3). **Car test 2026-11-26 (Pixel 11 Pro, in-place
 update from the 0.2.0 debug build): passed** — migration ran (`secure_v2` holds PIN + sign-in,
@@ -504,14 +545,53 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   `<data-extraction-rules>` root excluding every domain from `<cloud-backup>` and
   `<device-transfer>`. Android 11 and below keep `fullBackupContent="false"`, so no separate
   file. No CHANGELOG entry (not user-visible).
-- 2026-11-28 — Activity log grouped by run (`claude/activity-runs`): `LogEntry.runId` / `outcome`,
+- 2026-11-30 — Walk-away window and Demo banner (`claude/walkaway-window-demo-banner`). Phone
+  check: the release app was left in Demo mode (fake car: 72%, 198 mi, "door open" whenever
+  unlocked) and the debug app had auto-lock off, so nothing locked the real car; on top of that,
+  both of the morning's runs skipped with "No walk-away confirmation" after the 20 s window. Now
+  `REQUIRED_CONFIRM_TIMEOUT_MS` = 90 s when `requireWalkAwayConfirmation` is on (20 s otherwise,
+  unchanged); Home's first item is a "Demo mode is on" banner (Open Settings) while `demoMode`
+  is on; Demo runs log a line saying so. 3 new controller tests, 4 required-window tests moved
+  to 90 s; 264 green, lint 0 errors.
+- 2026-11-30 — Same branch, after the first car test: both runs ended "Skipped: Already locked"
+  with the car unlocked. The debug app's `StatusCache` showed `car_reported_at` 2026-11-29 07:32
+  (27 h old, LOCKED): Hyundai's cached snapshot hadn't updated after driving, and `LockPolicy`
+  trusted LOCKED before the age check. Fix: age checks first, plus one live read when the
+  snapshot is stale. Also 7× "Moved beyond the geofence" (both signals on, waiting for walking).
+  With the user: any one signal confirms; new-install defaults AR + geofence + require on;
+  require with no signal skips (was: locked on BT alone) and warns in Settings; walk-away skips
+  post a "not locked" notice; radius in feet 50–250 ft (min 15 m for GPS error), documented in
+  Settings and Help. The fixture now sets `requireWalkAwayConfirmation = false` explicitly.
+  273 green. Note: `app/build` had a stuck Windows handle; tests ran with an init script that
+  sets `layout.buildDirectory` to `build-alt/` (untracked, not committed).
+- 2026-11-30 — Same branch: Home's Refresh (button and pull) showed yesterday's status, since it
+  only read the cached snapshot (by design since 2026-11-05). Now `ManualStatusRead.read`: cached
+  first; if not fresh (> 5 min), one live read (95 s cap), card text "Asking the car…"
+  (`VehicleStatusUi.askingCar`); no answer → keeps the cached status with a "car didn't answer"
+  note. App open still never wakes the car. 4 tests, 277 green, lint 0 errors.
+- 2026-11-30 — Same branch: Hyundai's servers weren't updating the car's status at all (MyHyundai
+  app and web portal too, confirmed by the user; the US `refresh: true` read returned the cached
+  snapshot in ~200 ms, same request as `hyundai_kia_connect_api`). A run then skipped "Vehicle
+  status too old" but Home said "Already secure — nothing to do": every skip mapped to
+  `SKIPPED`. New `DetectionState.NOT_LOCKED` + `skipReason` (see §4a.3); 9 tests now expect
+  NOT_LOCKED. 277 green, lint 0 errors.
+- 0.5.0 (2026-11-30) — Release of PR #35 after the 2026-11-30 car tests passed (fresh status
+  before locking, NOT_LOCKED skip reasons, either walk-away signal, geofence in feet, Refresh
+  asks the car, Demo banner). Minor bump: new-install defaults and lock behaviour changed.
+  versionCode 4 → 5. `## [Unreleased]` rolled into `## [0.5.0]`; start a new `## [Unreleased]`
+  heading with the next user-facing change. Still ships `LegacySecureStoreReader` /
+  security-crypto.
+- 2026-11-30 — Activity log grouped by run (`claude/activity-runs`): `LogEntry.runId` / `outcome`,
   pure `activityItems()` (`ActivityItemsTest`, 6 tests), `RunTrigger` passed from the Bluetooth /
   geofence receivers through the service intent (their own trigger lines and the controller's
   "Trigger fired" line are gone). Home's Recent activity shows one expandable row per run. Messages
   reworded: "Hyundai reported the lock command done." → "Lock sent."; "A newer cached status
   reports locked." → "Locked. Hyundai confirmed it."; verify misses are INFO steps, not WARN;
-  "Skipped: X" → "Not locked: x"; "Lock attempt aborted" → "Lock cancelled: <plain reason>"; dry
-  run, verify-off, no-vehicle and status-retry lines plain. Tests updated, 2 controller tests
-  added; 269 green, lint clean. Also found (not a code issue): Android 16's notification
+  "Skipped: X" → "Not locked: x" ("Already locked. Nothing to do." for a fresh locked status);
+  "Lock attempt aborted" → "Lock cancelled: <plain reason>"; dry run, verify-off, no-vehicle and
+  status-retry lines plain. Started before #35 and finished after it: `main` merged in (no
+  rebase); #35's paths are run steps too — the Demo line and live status read are steps, the
+  "nothing can confirm you left" WARN and every `NOT_LOCKED` skip end the run with an outcome
+  line. Tests updated, 4 controller tests added or extended; 285 green, lint 0 errors. Also found (not a code issue): Android 16's notification
   organizer had bundled our notifications into silent Promotions and left a system group summary
   (`android.app.promotions`, badge on) that put a dot on the icon.

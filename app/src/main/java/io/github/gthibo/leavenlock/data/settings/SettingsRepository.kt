@@ -105,8 +105,9 @@ class SettingsRepository @Inject constructor(
         graceSeconds = this[Keys.GRACE] ?: 45,
         useBluetoothTrigger = this[Keys.USE_BT] ?: true,
         useActivityRecognition = this[Keys.USE_AR] ?: true,
-        useGeofence = this[Keys.USE_GEO] ?: false,
-        geofenceRadiusMeters = this[Keys.GEO_RADIUS] ?: 25,
+        useGeofence = this[Keys.USE_GEO] ?: AppSettings().useGeofence,
+        // Older builds allowed 10 m, which GPS drift alone can cross.
+        geofenceRadiusMeters = (this[Keys.GEO_RADIUS] ?: 25).coerceIn(GEOFENCE_MIN_M, GEOFENCE_MAX_M),
         carBluetoothMac = this[Keys.CAR_BT_MAC],
         carBluetoothName = this[Keys.CAR_BT_NAME],
         vehicleId = this[Keys.VEHICLE_ID],
@@ -121,7 +122,7 @@ class SettingsRepository @Inject constructor(
         accountEmail = this[Keys.ACCOUNT_EMAIL],
         onboardingComplete = this[Keys.ONBOARDING_DONE] ?: false,
         requireConfirmationBeforeLock = this[Keys.REQUIRE_CONFIRM] ?: false,
-        requireWalkAwayConfirmation = this[Keys.REQUIRE_WALKAWAY] ?: false,
+        requireWalkAwayConfirmation = this[Keys.REQUIRE_WALKAWAY] ?: AppSettings().requireWalkAwayConfirmation,
         verifyLock = this[Keys.VERIFY_LOCK] ?: true,
         dontLockIfOpen = this[Keys.DONT_LOCK_IF_OPEN] ?: true,
         retryWindowMinutes = this[Keys.RETRY_WINDOW_MIN] ?: 0,
@@ -161,7 +162,7 @@ class SettingsRepository @Inject constructor(
             prefs[Keys.USE_BT] = next.useBluetoothTrigger
             prefs[Keys.USE_AR] = next.useActivityRecognition
             prefs[Keys.USE_GEO] = next.useGeofence
-            prefs[Keys.GEO_RADIUS] = next.geofenceRadiusMeters
+            prefs[Keys.GEO_RADIUS] = next.geofenceRadiusMeters.coerceIn(GEOFENCE_MIN_M, GEOFENCE_MAX_M)
             next.carBluetoothMac?.let { prefs[Keys.CAR_BT_MAC] = it } ?: prefs.remove(Keys.CAR_BT_MAC)
             next.carBluetoothName?.let { prefs[Keys.CAR_BT_NAME] = it } ?: prefs.remove(Keys.CAR_BT_NAME)
             next.vehicleId?.let { prefs[Keys.VEHICLE_ID] = it } ?: prefs.remove(Keys.VEHICLE_ID)
