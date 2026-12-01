@@ -51,6 +51,9 @@ import io.github.gthibo.leavenlock.ui.components.PgSlider
 import io.github.gthibo.leavenlock.ui.components.PgTopBar
 import io.github.gthibo.leavenlock.ui.components.SwitchRow
 import io.github.gthibo.leavenlock.ui.components.mutedText
+import io.github.gthibo.leavenlock.service.AutoLockService
+import io.github.gthibo.leavenlock.ui.permissions.AppPermission
+import io.github.gthibo.leavenlock.ui.permissions.openAppInfo
 import io.github.gthibo.leavenlock.ui.theme.porcelain.Porcelain
 import io.github.gthibo.leavenlock.ui.theme.porcelain.PorcelainSpace
 import io.github.gthibo.leavenlock.ui.theme.porcelain.PorcelainText
@@ -72,12 +75,31 @@ fun SettingsScreen(
     // Background location ("Allow all the time"): the parked-spot save and the geofence check run
     // when the car's Bluetooth drops, with the app in the background. Before Android 10 the
     // foreground location grant covers that.
+    // Android only offers "all the time" after the plain location grant, so ask for that first
+    // (it may have been skipped in the welcome flow).
     val backgroundLocation = rememberPermissionState(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-    val hasBackgroundLocation =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || backgroundLocation.status.isGranted
+    val fineLocation = rememberPermissionState(Manifest.permission.ACCESS_FINE_LOCATION)
+    val hasBackgroundLocation = fineLocation.status.isGranted &&
+        (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || backgroundLocation.status.isGranted)
     val requestBackgroundLocation: () -> Unit = {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) backgroundLocation.launchPermissionRequest()
+        when {
+            !fineLocation.status.isGranted -> fineLocation.launchPermissionRequest()
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> backgroundLocation.launchPermissionRequest()
+        }
     }
+    val bgLocationNeeded = stringResource(R.string.set_bg_location_needed)
+    val bgLocationAllow = stringResource(R.string.set_bg_location_allow)
+    // Physical activity (walking detection) for "Activity confirmation", on by default.
+    // Transitions are registered when watching starts, so re-start it to pick up a new grant.
+    val activity = rememberPermissionState(AppPermission.ACTIVITY.permission) { granted ->
+        if (granted && settings.enabled) AutoLockService.startWatching(context)
+    }
+    val hasActivity = Build.VERSION.SDK_INT < AppPermission.ACTIVITY.minSdk || activity.status.isGranted
+    // Nearby devices, to list the paired car (and to notice it disconnecting).
+    val bluetooth = rememberPermissionState(AppPermission.BLUETOOTH.permission) { granted ->
+        if (granted) viewModel.refreshDevices()
+    }
+    val hasBluetooth = Build.VERSION.SDK_INT < AppPermission.BLUETOOTH.minSdk || bluetooth.status.isGranted
 
     // Ringtone/sound picker for the custom lock sound.
     val soundPicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -204,7 +226,22 @@ fun SettingsScreen(
                     settings.carBluetoothName?.let { stringResource(R.string.set_car_bt_selected, it) } ?: stringResource(R.string.set_car_bt_pick),
                     style = PorcelainText.body,
                 )
-                PgButton(stringResource(R.string.set_refresh_devices), viewModel::refreshDevices, Modifier.fillMaxWidth(), ButtonVariant.Tonal, icon = R.drawable.ic_pg_bluetooth)
+                PgButton(
+                    stringResource(R.string.set_refresh_devices),
+                    // Without Nearby devices Android returns no paired devices: ask first.
+                    { if (hasBluetooth) viewModel.refreshDevices() else bluetooth.launchPermissionRequest() },
+                    Modifier.fillMaxWidth(),
+                    ButtonVariant.Tonal,
+                    icon = R.drawable.ic_pg_bluetooth,
+                )
+                if (!hasBluetooth) {
+                    PermissionNotice(
+                        stringResource(R.string.set_bt_perm_needed),
+                        stringResource(R.string.perm_allow),
+                        { bluetooth.launchPermissionRequest() },
+                        { openAppInfo(context) },
+                    )
+                }
                 extras.pairedDevices.forEach { d ->
                     SelectableRow(
                         title = d.name,
@@ -228,8 +265,19 @@ fun SettingsScreen(
                     stringResource(R.string.set_det_activity_title),
                     stringResource(R.string.set_det_activity_sub),
                     settings.useActivityRecognition,
-                    viewModel::setUseActivity,
+                    { on ->
+                        viewModel.setUseActivity(on)
+                        if (on && !hasActivity) activity.launchPermissionRequest()
+                    },
                 )
+                if (settings.useActivityRecognition && !hasActivity) {
+                    PermissionNotice(
+                        stringResource(R.string.set_activity_perm_needed),
+                        stringResource(R.string.perm_allow),
+                        { activity.launchPermissionRequest() },
+                        { openAppInfo(context) },
+                    )
+                }
                 RowToggle(
                     stringResource(R.string.set_det_geo_title),
                     stringResource(R.string.set_det_geo_sub),
@@ -240,7 +288,7 @@ fun SettingsScreen(
                     },
                 )
                 if (settings.useGeofence && !hasBackgroundLocation) {
-                    BackgroundLocationNotice(requestBackgroundLocation, { openAppInfo(context) })
+                    PermissionNotice(bgLocationNeeded, bgLocationAllow, requestBackgroundLocation, { openAppInfo(context) })
                 }
                 if (settings.useGeofence) {
                     PgSlider(
@@ -400,7 +448,7 @@ fun SettingsScreen(
                     },
                 )
                 if (settings.rememberParkedLocation && !hasBackgroundLocation) {
-                    BackgroundLocationNotice(requestBackgroundLocation, { openAppInfo(context) })
+                    PermissionNotice(bgLocationNeeded, bgLocationAllow, requestBackgroundLocation, { openAppInfo(context) })
                 }
             }
 
@@ -571,30 +619,18 @@ private fun openBatterySettings(context: Context) {
     if (!opened) openAppInfo(context)
 }
 
-/** Opens this app's system settings page (battery, notifications, permissions). */
-private fun openAppInfo(context: Context) {
-    runCatching {
-        context.startActivity(
-            Intent(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", context.packageName, null),
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-    }
-}
-
 /**
- * Shown under a location feature that's on while background location is missing: without
- * "Allow all the time", Android gives no location when the car's Bluetooth drops.
+ * Shown under a feature that's on while the permission it needs is missing (e.g. location without
+ * "Allow all the time": Android gives no location when the car's Bluetooth drops).
  * "App info" is the way out if Android stops showing the request after repeated denials.
  */
 @Composable
-private fun BackgroundLocationNotice(onAllow: () -> Unit, onAppInfo: () -> Unit) {
+private fun PermissionNotice(text: String, allowLabel: String, onAllow: () -> Unit, onAppInfo: () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(PorcelainSpace.s2)) {
-        Text(stringResource(R.string.set_bg_location_needed), style = PorcelainText.bodySm, color = Porcelain.colors.danger)
+        Text(text, style = PorcelainText.bodySm, color = Porcelain.colors.danger)
         // Stacked, full width: side by side, "Allow all the time" wrapped onto two cramped lines.
         Column(verticalArrangement = Arrangement.spacedBy(PorcelainSpace.s2)) {
-            PgButton(stringResource(R.string.set_bg_location_allow), onAllow, Modifier.fillMaxWidth(), ButtonVariant.Tonal)
+            PgButton(allowLabel, onAllow, Modifier.fillMaxWidth(), ButtonVariant.Tonal)
             PgButton(stringResource(R.string.set_app_info), onAppInfo, Modifier.fillMaxWidth(), ButtonVariant.Secondary)
         }
     }

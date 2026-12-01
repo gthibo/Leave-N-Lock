@@ -24,8 +24,10 @@
     <string name="onboarding_how_body">When your phone disconnects from the car\'s Bluetooth, LEAVE/LOCK confirms you walked away, checks the car\'s status, and locks it.</string>
     <string name="onboarding_safety_title">Safe by default</string>
     <string name="onboarding_safety_body">LEAVE/LOCK starts in Dry run — it simulates everything but never sends a real lock. Switch to Armed in Settings when you\'re ready. Demo mode lets you try it with no account.</string>
+    <string name="onboarding_privacy_title">Your data stays on your phone</string>
+    <string name="onboarding_privacy_body">LEAVE/LOCK has no ads, no analytics, no tracking and no account of its own. Nothing is ever sent to its developer: there\'s no server to send it to.\n\nYour BlueLink email, password and PIN are stored encrypted on this phone and only ever go to Hyundai, just like in Hyundai\'s own app. Your location, parked spot and activity log stay on the phone and are left out of Android\'s cloud backup.\n\nOne exception: if you turn on Remember parked location, Android\'s address lookup (Google, on most phones) gets the spot\'s coordinates to show its street name.</string>
     <string name="onboarding_setup_title">Finish setup</string>
-    <string name="onboarding_setup_body">Next, grant the permissions LEAVE/LOCK needs, then sign in and pick your car and its Bluetooth device in Settings.</string>
+    <string name="onboarding_setup_body">Last step: in Settings, sign in to BlueLink, then pick your car and its Bluetooth connection. You can change any permission later in Settings or the phone\'s App info.</string>
 
     <!-- Notifications -->
     <string name="notif_watching_title">LEAVE/LOCK is watching</string>
@@ -74,9 +76,26 @@
     <string name="summary_range_unit">mi</string>
 
     <!-- Permissions -->
-    <string name="perm_title">LEAVE/LOCK needs a few permissions</string>
-    <string name="perm_body">• Bluetooth: to notice when you leave the car\n• Location: to confirm you\'ve walked away\n• Activity: to tell driving from walking\n• Notifications: to show locking status</string>
-    <string name="perm_grant">Grant permissions</string>
+    <!-- Permission pages (welcome flow) and the Home warning. -->
+    <string name="perm_allow">Allow</string>
+    <string name="perm_not_now">Not now</string>
+    <string name="perm_allowed">Allowed</string>
+    <string name="perm_app_info">Open App info</string>
+    <string name="perm_blocked">Android won\'t ask again. Turn it on under App info → Permissions.</string>
+    <string name="perm_need_required">Needed</string>
+    <string name="perm_need_recommended">Recommended</string>
+    <string name="perm_need_optional">Optional</string>
+    <string name="perm_bt_title">Nearby devices</string>
+    <string name="perm_bt_body">LEAVE/LOCK watches for your phone disconnecting from the car\'s Bluetooth. That\'s how it knows you\'ve left. Android calls this \"Nearby devices\". It\'s also used to list your paired car in Settings. Without it, auto-lock can\'t start.</string>
+    <string name="perm_notif_title">Notifications</string>
+    <string name="perm_notif_body">While auto-lock runs, a notification shows what it\'s doing and lets you cancel or lock now. It also tells you if the car didn\'t lock, and plays the start and lock sounds. Without it, auto-lock still works, but silently.</string>
+    <string name="perm_loc_title">Location</string>
+    <string name="perm_loc_body">Only for two optional features: \"Remember parked location\" and \"Geofence confirmation\" (checking you\'ve walked a set distance from the car before it locks). Turning either on in Settings also asks for \"Allow all the time\", since they run when the car disconnects, with the app closed. Your location never leaves the phone.</string>
+    <string name="perm_activity_title">Physical activity</string>
+    <string name="perm_activity_body">Lets LEAVE/LOCK tell that you\'re walking, a sign you\'ve left the car rather than just turned it off. It only reads walking or still, nothing else. Used when \"Activity confirmation\" is on in Settings.</string>
+    <string name="home_perm_missing_title">Auto-lock needs a permission</string>
+    <string name="home_perm_missing_bt">Nearby devices is off, so LEAVE/LOCK can\'t tell when you leave the car.</string>
+    <string name="home_perm_missing_notif">Notifications are off, so you won\'t see what auto-lock is doing or hear its sounds.</string>
 
     <!-- Common -->
     <string name="cd_help">Help</string>
@@ -263,6 +282,8 @@
     <string name="set_remember_sub">Show where you left the car on the status card.</string>
     <string name="set_bg_location_needed">Needs location set to \"Allow all the time\". Without it, Android gives no location after you leave the car.</string>
     <string name="set_bg_location_allow">Allow all the time</string>
+    <string name="set_bt_perm_needed">Needs Nearby devices to list your paired car and notice when you leave it.</string>
+    <string name="set_activity_perm_needed">Needs Physical activity to tell when you\'re walking. Without it, this can\'t confirm you left.</string>
     <string name="set_pin_title">Pin the notification</string>
     <string name="set_pin_sub">Keep the \"watching\" notification stuck — it re-appears if swiped away.</string>
     <string name="set_locknow_title">\"Lock now\" button</string>
@@ -395,6 +416,15 @@
     <string name="help_safety_4_t">Confirm before locking</string>
     <string name="help_safety_4_d">Instead of locking automatically, LEAVE/LOCK will ask you first (via a notification) before sending the command.</string>
 
+    <string name="help_sec_privacy">Privacy</string>
+    <string name="help_privacy_1_t">Nothing goes to the developer</string>
+    <string name="help_privacy_1_d">LEAVE/LOCK has no ads, analytics, crash reporting or tracking, and no server of its own. Its developer never sees your sign-in, your car or where you go.</string>
+    <string name="help_privacy_2_t">It only talks to Hyundai</string>
+    <string name="help_privacy_2_d">Signing in, reading the car\'s status, and locking or unlocking go straight from your phone to Hyundai\'s BlueLink service, the same one Hyundai\'s own app uses.</string>
+    <string name="help_privacy_3_t">Everything else stays on the phone</string>
+    <string name="help_privacy_3_d">Your sign-in is stored encrypted (Android Keystore). Your location, parked spot, settings and activity log are kept only on this phone and left out of Android\'s cloud backup. A settings export never includes your password or PIN.</string>
+    <string name="help_privacy_4_t">The street-name lookup</string>
+    <string name="help_privacy_4_d">With Remember parked location on, Android\'s address lookup (Google, on most phones) gets the parked spot\'s coordinates to show its street name. Open in Maps opens Google Maps only when you tap it.</string>
     <string name="help_sec_account">Account</string>
     <string name="help_account_2_t">Sign in</string>
     <string name="help_account_2_d">Enter your BlueLink email, password and 4-digit PIN. They are stored encrypted on this device only (Android Keystore), so the app can stay signed in after restarts. Nothing is sent anywhere except Hyundai\'s BlueLink service.</string>

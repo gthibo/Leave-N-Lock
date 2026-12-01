@@ -189,7 +189,16 @@ Host `https://api.telematics.hyundaiusa.com`. Verified against `hyundai_kia_conn
 - Pure functions in `domain`; Android/IO at the edges (`data`, `service`, `ui`).
 - ViewModels expose `StateFlow`; collect with `collectAsStateWithLifecycle`. Blocking
   Keystore/disk work runs on `Dispatchers.IO`.
-- Request permissions contextually (`ui/permissions/PermissionGate`).
+- Request permissions contextually, never all at once and never as a gate in front of the app.
+  `ui/permissions/AppPermission` lists the runtime permissions with their reason strings (Nearby
+  devices = needed, Notifications = recommended, Location / Physical activity = optional;
+  `applicable()` drops ones a given Android version grants at install). The welcome flow has one
+  page per permission, asked only on "Allow" (a grant moves on; a refusal with no rationale left
+  shows "Open App info"). Home shows `MissingPermissionsCard` while Nearby devices or
+  Notifications is off. Settings asks when a feature needs one: Refresh devices → Nearby devices,
+  Activity confirmation → Physical activity (a grant re-sends START_WATCH so transitions register),
+  parked spot / geofence → fine location, then "Allow all the time" (`PermissionNotice`). The data
+  layer already checks each permission, so nothing crashes when one is missing.
 - Clock times on screen go through `ui/util/TimeFormat` (follows the phone's 12/24-hour setting;
   12-hour with AM/PM by default). Never hard-code `"HH:mm"`. Exceptions: the clipboard log export
   and backup filenames keep fixed 24-hour formats.
@@ -494,3 +503,18 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   `<data-extraction-rules>` root excluding every domain from `<cloud-backup>` and
   `<device-transfer>`. Android 11 and below keep `fullBackupContent="false"`, so no separate
   file. No CHANGELOG entry (not user-visible).
+- 2026-11-28 — Permissions in the welcome flow (`claude/onboarding-permissions`): `PermissionGate`
+  wrapped the whole app, so on first launch it showed before the welcome pages and asked for all
+  four permissions in one tap, with one line of reason each, and blocked the app until all were
+  granted. Removed. New `ui/permissions/AppPermission` + `openAppInfo` (moved from Settings),
+  `MissingPermissionsCard` on Home; onboarding pages are welcome, how, safety, one page per
+  applicable permission (icons: bluetooth, lock for notifications since there's no bell icon, pin,
+  route), then "Finish setup". Settings asks for Nearby devices / Physical activity / fine location
+  when their features need them (see §6). `AppPermissionTest` (3 tests).
+- 2026-11-29 — Privacy page (`claude/onboarding-permissions`): a "Your data stays on your phone"
+  page (new `ic_pg_shield`) sits between safety and the permission pages, and Help has a Privacy
+  section (`help_privacy_*`). The claims hold only while the app has no analytics/crash-reporting
+  SDK, talks to no host but `api.telematics.hyundaiusa.com`, keeps cloud backup off, and
+  reverse-geocodes only for Remember parked location (`LocationHelper.currentParkedPlace`). Adding
+  any other network call, SDK or geocode means updating `onboarding_privacy_body` and
+  `help_privacy_*_d` in the same change.

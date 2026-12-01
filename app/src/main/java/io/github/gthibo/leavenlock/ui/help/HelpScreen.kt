@@ -82,6 +82,16 @@ fun HelpScreen(onBack: () -> Unit) {
             )
 
             HelpSection(
+                stringResource(R.string.help_sec_privacy),
+                listOf(
+                    stringResource(R.string.help_privacy_1_t) to stringResource(R.string.help_privacy_1_d),
+                    stringResource(R.string.help_privacy_2_t) to stringResource(R.string.help_privacy_2_d),
+                    stringResource(R.string.help_privacy_3_t) to stringResource(R.string.help_privacy_3_d),
+                    stringResource(R.string.help_privacy_4_t) to stringResource(R.string.help_privacy_4_d),
+                ),
+            )
+
+            HelpSection(
                 stringResource(R.string.help_sec_account),
                 listOf(
                     stringResource(R.string.help_account_2_t) to stringResource(R.string.help_account_2_d),

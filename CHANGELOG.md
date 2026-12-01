@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+- **Permissions are asked one at a time, with the reason.** On first launch, LEAVE/LOCK used to
+  ask for four permissions before the welcome screens, with one line about each, and wouldn't
+  open until you allowed them all. Now the welcome screens come first. Each permission then gets
+  its own page saying what it's for and whether it's needed, recommended or optional. It's only
+  asked when you tap Allow, and "Not now" moves on. If Nearby devices or Notifications is off
+  later, Home says what that breaks and offers to ask again. Settings asks for location or
+  physical activity when you turn on a feature that uses it.
+- **A privacy page in the welcome screens and Help.** Before any permission is asked, a page now
+  says what happens to your data: LEAVE/LOCK has no ads, analytics, tracking or server of its
+  own, your sign-in goes only to Hyundai, and your location and activity log stay on the phone.
+  It also names the one exception: with Remember parked location on, Android's address lookup
+  gets the parked spot to show its street name. Help has a matching Privacy section.
+
 ## [0.4.0] - 2026-11-27
 
 - **Lock and unlock show that they're working.** After you confirm Lock or Unlock on Home, the
