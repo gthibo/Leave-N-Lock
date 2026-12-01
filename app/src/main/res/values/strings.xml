@@ -104,9 +104,9 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_sign_in">Sign in</string>
     <string name="action_lock_now">Lock now</string>
-    <string name="action_already_locked">Already locked</string>
+    <string name="action_lock_again">Lock again</string>
     <string name="action_unlock_now">Unlock now</string>
-    <string name="action_already_unlocked">Already unlocked</string>
+    <string name="action_unlock_ellipsis">Unlock…</string>
     <!-- Home: shown on the pressed button while the command waits for the car (up to ~30 s). -->
     <string name="action_locking">Locking…</string>
     <string name="action_unlocking">Unlocking…</string>

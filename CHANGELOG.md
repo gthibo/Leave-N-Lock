@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- **Lock and Unlock on Home stay put.** Lock is never greyed out when the car's status might be
+  out of date: it reads "Lock now" until a recent status (5 minutes or newer) confirms the car is
+  locked, then "Lock again". Unlock is an outlined button instead of a bright red one, so it no
+  longer stands out more than anything else on Home. It still asks for confirmation and your PIN.
 - **Arriving at the car is part of the auto-lock that follows.** "Arrived at the car — geofence
   armed." used to take its own row in Recent activity before every auto-lock. It's now the first
   step of the next auto-lock's row (tap the row to see it).
