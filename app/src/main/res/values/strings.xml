@@ -207,8 +207,6 @@
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
-    <string name="settings_hero_eyebrow">Configure</string>
-    <string name="settings_hero_subtitle">Tune how LEAVE/LOCK detects you leaving and how it locks your car.</string>
     <string name="settings_mode_armed_sub">Locks your car for real</string>
     <string name="settings_mode_dry_sub">Never sends a real lock</string>
     <string name="settings_mode_change">Change</string>
@@ -217,6 +215,14 @@
     <string name="settings_cat_car">Car &amp; account</string>
     <string name="settings_cat_notifications">Notifications &amp; sounds</string>
     <string name="settings_cat_app">App</string>
+    <string name="sec_locking">Locking</string>
+    <string name="sec_how_left">How it knows you left</string>
+    <string name="sec_before_after">Before and after locking</string>
+    <string name="sec_when_runs">When it runs</string>
+    <string name="sec_parked">Parked spot</string>
+    <string name="sec_after_lock">After locking</string>
+    <string name="sec_status_updates">Status updates</string>
+    <string name="sec_demo">Demo</string>
     <string name="settings_more_diag_sub">API calls, rate limits</string>
     <string name="settings_more_about_sub">Version %1$s · What\'s new</string>
     <string name="sum_bt_trigger_off">Bluetooth off</string>
@@ -249,22 +255,15 @@
     <string name="sum_autocheck">auto-check every %1$d min</string>
     <string name="sum_autocheck_off">auto-check off</string>
     <string name="cd_back">Back</string>
-    <string name="sec_safety">Safety</string>
     <string name="sec_account">Account</string>
     <string name="sec_vehicle">Vehicle</string>
     <string name="sec_car_bt">Car Bluetooth</string>
-    <string name="sec_detection">Detection</string>
-    <string name="sec_timing">Timing</string>
-    <string name="sec_behaviour">Behaviour</string>
-    <string name="sec_schedule">Schedule</string>
     <string name="sec_notification">Notification</string>
     <string name="sec_appearance">Appearance</string>
     <string name="sec_keep_running">Keep LEAVE/LOCK running</string>
-    <string name="sec_diagnostics">Diagnostics</string>
     <string name="sec_help">Help</string>
     <string name="set_demo_title">Demo mode</string>
     <string name="set_demo_sub">Use a simulated car — no account needed.</string>
-    <string name="set_locking_behaviour">Locking behaviour</string>
     <string name="set_dry_run">Dry run</string>
     <string name="set_dry_run_hint">Never sends a real lock</string>
     <string name="set_armed">Armed</string>
@@ -289,7 +288,6 @@
     <string name="departure_closed">doors closed</string>
     <string name="departure_parked">Parked near %s</string>
     <!-- Lock reliability settings -->
-    <string name="sec_reliability">Lock reliability</string>
     <string name="set_require_walkaway_title">Require walk-away confirmation</string>
     <string name="set_require_walkaway_sub">Only lock if activity or the geofence confirms you walked away; otherwise skip.</string>
     <string name="set_verify_lock_title">Verify lock</string>
@@ -366,13 +364,7 @@
     <string name="set_keep_tips">• Allow unrestricted / unmonitored battery use\n• Remove any \"restrict background\" limit\n• Keep LEAVE/LOCK\'s notifications enabled\n• On Samsung/Xiaomi/Huawei, add LEAVE/LOCK to \"never sleeping apps\"</string>
     <string name="set_battery_settings">Battery settings</string>
     <string name="set_app_info">App info</string>
-    <string name="set_diag_intro">See Hyundai API details: call durations, success rate and rate-limit status.</string>
-    <string name="set_open_stats">Open diagnostics</string>
-    <string name="set_help_intro">New here? The help page explains every setting and how automatic locking works.</string>
-    <string name="set_open_help">Open help &amp; tutorial</string>
     <string name="sec_about">About</string>
-    <string name="set_about_intro">App version, release notes, and project links.</string>
-    <string name="set_open_about">About &amp; changelog</string>
     <string name="about_title">About</string>
     <string name="about_hero_eyebrow">LEAVE/LOCK</string>
     <string name="about_hero_subtitle">Version, release notes, and links.</string>
