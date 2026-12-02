@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.8.0] - 2026-12-02
 
 - **Settings has an overview.** A line at the top says whether LEAVE/LOCK locks for real (Armed)
   or only practises (Dry run). Below it, four categories (Auto-lock, Car & account,
@@ -256,6 +256,7 @@ Hyundai Ioniq 5 through Hyundai BlueLink (US) when you walk away.
   installed next to the original app.
 - **Tested on** an Ioniq 5 only. Other BlueLink-enabled US Hyundais may work.
 
+[0.8.0]: https://github.com/gthibo/Leave-N-Lock/releases/tag/v0.8.0
 [0.7.0]: https://github.com/gthibo/Leave-N-Lock/releases/tag/v0.7.0
 [0.6.0]: https://github.com/gthibo/Leave-N-Lock/releases/tag/v0.6.0
 [0.5.0]: https://github.com/gthibo/Leave-N-Lock/releases/tag/v0.5.0
