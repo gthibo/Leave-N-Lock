@@ -596,7 +596,7 @@ private fun VehicleStatusCard(
             status.evBatteryPercent?.let { pct ->
                 BatteryMeter(percent = pct)
             }
-            // Tiles follow Settings → "Vehicle details", like the widget and notification.
+            // Tiles follow Settings → Notifications & sounds → "Vehicle details", like the widget and notification.
             val tiles = homeTiles(status, fields)
             if (tiles.isNotEmpty()) FlowRow(
                 modifier = Modifier.fillMaxWidth(),

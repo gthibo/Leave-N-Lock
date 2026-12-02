@@ -782,7 +782,7 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   user-facing change. Still ships `LegacySecureStoreReader` / security-crypto.
 - 2026-12-01 — UI refresh part 4, Settings categories (`claude/ui-refresh-4-settings-impl`; spec 5.5, plan
   `docs/superpowers/plans/2026-12-01-ui-refresh-4-settings.md`). Settings is now an overview
-  (`SettingsScreen`): a run-mode strip (Armed / Dry run, pure `modeStrip`; "Change" opens
+  (`SettingsScreen`): a run-mode strip (Armed / Dry run, pure `modeStrip(runMode, demoMode)`; "Change" opens
   Auto-lock), four `NavRow` categories with one-line summaries (pure `SettingsSummaries`, ≤ 35
   chars, `SummaryLengthTest`) and More (Activity, Diagnostics, Help, About with the version).
   Every setting moved unchanged onto `AutoLockSettingsScreen`, `CarAccountSettingsScreen`,
@@ -810,3 +810,9 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   0.2.0 signs in again. `SecureStoreMigrationTest` (11) replaced by `SecureStoreOldStoreTest` (5);
   `SecureStoreDeviceTest` seeds a stand-in file and key (2 tests pass on the API 37 emulator).
   361 tests, lint 0 errors.
+- 2026-12-02 — Settings follow-ups (`claude/settings-follow-ups`). The mode strip said "Locks your
+  car for real" for Armed in Demo mode; `modeStrip(runMode, demoMode)` now gives
+  `settings_mode_demo_sub` ("Demo mode: simulated car only") whenever Demo mode is on (2 new
+  tests in `SettingsSummariesTest`). `NavRow` added to the design system page (bundle, styles,
+  types, `components/NavRow/`), then `design/web/` refreshed from it. Stale "Settings →
+  Vehicle details" comment in `HomeScreen` fixed.

@@ -51,7 +51,7 @@ fun SettingsScreen(
     val notificationsAllowed = AppPermission.NOTIFICATIONS !in rememberMissingPermissions().missing
 
     SettingsPageScaffold(stringResource(R.string.settings_title), onBack) {
-        val mode = modeStrip(settings.runMode)
+        val mode = modeStrip(settings.runMode, settings.demoMode)
         PgCard(tone = CardTone.Hero, cut = 24.dp) {
             Row(
                 Modifier

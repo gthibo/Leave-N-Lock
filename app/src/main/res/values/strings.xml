@@ -209,6 +209,7 @@
     <string name="settings_title">Settings</string>
     <string name="settings_mode_armed_sub">Locks your car for real</string>
     <string name="settings_mode_dry_sub">Never sends a real lock</string>
+    <string name="settings_mode_demo_sub">Demo mode: simulated car only</string>
     <string name="settings_mode_change">Change</string>
     <string name="settings_group_more">More</string>
     <string name="settings_cat_auto_lock">Auto-lock</string>
