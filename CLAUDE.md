@@ -342,7 +342,13 @@ Read `design/README.md` before any UI, theme, icon, copy or notification work.
   GitHub Release (signed if the `RELEASE_*` secrets exist).
 
 ## 8. Open TODOs / known gaps
-**Where we left off (2026-12-01):** **UI refresh part 4 (Settings categories, spec 5.5) is built**
+**Where we left off (2026-12-02):** **v0.8.0 is prepared** (`claude/release-0.8.0`: versionCode 8,
+changelog dated 2026-12-02) with #49 (UI refresh 4: Settings overview, four category pages, More
+group; summaries capped at 35 characters). #49 passed its Pixel check on a debug build 2026-12-02
+(signed in, Armed, font 1.15×: one-line summaries, Check sign-in toast once, one `vehicles` call
+across all four pages); the debug app was uninstalled afterwards. All four UI refresh parts are now
+merged. Next after the release: install 0.8.0 over 0.7.0 on the Pixel.
+**Earlier (2026-12-01):** **UI refresh part 4 (Settings categories, spec 5.5) is built**
 on `claude/ui-refresh-4-settings-impl` (plan `docs/superpowers/plans/2026-12-01-ui-refresh-4-settings.md`; see 9),
 emulator-checked (22 of 25 checks passed first time; the one failure, summaries ellipsizing at font
 scale 1.15× where about 37 characters fit, is resolved with shorter copy and a 35-char cap in
@@ -792,3 +798,7 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   Emulator check: 22 passed, 1 failed, 2 not run. The failure (at font scale 1.15× about 37
   characters fit, not 44) is resolved: shorter summary copy, cap 35, re-checked on the emulator.
   Not run (needs a signed-in session, for the Pixel check): the Check sign-in toast and the one-`vehicles`-call check for the shared ViewModel.
+- 0.8.0 (2026-12-02) — Release of #49 (UI refresh 4: Settings categories; Pixel check passed
+  2026-12-02 on a debug build, signed in and Armed at 1.15×). Minor bump: Settings layout changed.
+  versionCode 7 → 8. `## [Unreleased]` rolled into `## [0.8.0]`; start a new `## [Unreleased]`
+  heading with the next user-facing change. Still ships `LegacySecureStoreReader` / security-crypto.
