@@ -104,7 +104,7 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
   `settings/app`) sharing one `SettingsViewModel` scoped to the graph entry; `SettingsParts`: the
   shared `SettingsPageScaffold`, `SettingsNotices`, `PermissionNotice`, `PermissionAccess` and the
   `remember*Permission` / `rememberLocationAccess` helpers; pure `SettingsSummaries` (one-line
-  category summaries, ≤ 44 chars, `SummaryLengthTest`; `modeStrip`) and `SettingsPlacement`
+  category summaries, ≤ 35 chars, `SummaryLengthTest`; `modeStrip`) and `SettingsPlacement`
   (`SETTINGS_PLACEMENT`: every `AppSettings` field's page, or `NOT_ON_SETTINGS`;
   `SettingsPlacementTest`)), `login/`, `stats/` (the Diagnostics screen: session, rate limiting, totals,
   recent API calls; pure `commandModeLabel`), `help/`, `about/`, `onboarding/`,
@@ -344,13 +344,11 @@ Read `design/README.md` before any UI, theme, icon, copy or notification work.
 ## 8. Open TODOs / known gaps
 **Where we left off (2026-12-01):** **UI refresh part 4 (Settings categories, spec 5.5) is built**
 on `claude/ui-refresh-4-settings-impl` (plan `docs/superpowers/plans/2026-12-01-ui-refresh-4-settings.md`; see 9),
-emulator-checked with one open item: 22 checks passed, 1 failed, 2 not run. The failure: at font scale
-1.15× overview summaries ellipsize (about 37 characters fit, not the 44 `SummaryLengthTest` assumes),
-covering the signed-out Demo defaults and the normal signed-in Car row ("2027 IONIQ 5 · signed in ·
-Bluetooth set", 40). Open, waiting on the maintainer's decision (shorter copy + lower cap, or
-two-line summaries). Not run (needs a signed-in session): the Check sign-in toast and the
-one-`vehicles`-call check for the shared ViewModel; both are for the Pixel check (spec §7), which
-must pass before its PR is merged. v0.7.0 is released (#48, tag `v0.7.0`).
+emulator-checked (22 of 25 checks passed first time; the one failure, summaries ellipsizing at font
+scale 1.15× where about 37 characters fit, is resolved with shorter copy and a 35-char cap in
+`SummaryLengthTest`, re-checked on the emulator). Not run (needs a signed-in session): the Check
+sign-in toast and the one-`vehicles`-call check for the shared ViewModel; both are for the Pixel
+check (spec §7), which must pass before its PR is merged. v0.7.0 is released (#48, tag `v0.7.0`).
 **Earlier (2026-12-01):** **v0.7.0 is prepared** (`claude/release-0.7.0`: versionCode 7,
 changelog dated 2026-12-01) with #41 (arrival line folded into the next run, no email in the
 sign-in line), #43 (UI refresh 1: steady Lock/Unlock pair, Verify lock text), #44 (no crash with
@@ -780,7 +778,7 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
 - 2026-12-01 — UI refresh part 4, Settings categories (`claude/ui-refresh-4-settings-impl`; spec 5.5, plan
   `docs/superpowers/plans/2026-12-01-ui-refresh-4-settings.md`). Settings is now an overview
   (`SettingsScreen`): a run-mode strip (Armed / Dry run, pure `modeStrip`; "Change" opens
-  Auto-lock), four `NavRow` categories with one-line summaries (pure `SettingsSummaries`, ≤ 44
+  Auto-lock), four `NavRow` categories with one-line summaries (pure `SettingsSummaries`, ≤ 35
   chars, `SummaryLengthTest`) and More (Activity, Diagnostics, Help, About with the version).
   Every setting moved unchanged onto `AutoLockSettingsScreen`, `CarAccountSettingsScreen`,
   `NotificationSettingsScreen` or `AppSettingsScreen` (Demo mode now on App); the Auto-lock page
@@ -791,8 +789,6 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   (`SettingsPlacementTest` fails on a field with no page and not in `NOT_ON_SETTINGS`). New:
   Notifications & sounds shows a `PermissionNotice` asking for POST_NOTIFICATIONS while it's off.
   Home's Demo banner opens `settings/app`. No locking-logic changes. 366 tests, lint 0 errors.
-  Emulator check: 22 passed, 1 failed, 2 not run. Failed: at font scale 1.15× summaries ellipsize
-  (about 37 characters fit, not the 44 `SummaryLengthTest` assumes), including the signed-out Demo
-  defaults and the normal signed-in Car row (40 chars); open, waiting on the maintainer (shorter
-  copy + lower cap, or two-line summaries). Not run (needs a signed-in session, for the Pixel
-  check): the Check sign-in toast and the one-`vehicles`-call check for the shared ViewModel.
+  Emulator check: 22 passed, 1 failed, 2 not run. The failure (at font scale 1.15× about 37
+  characters fit, not 44) is resolved: shorter summary copy, cap 35, re-checked on the emulator.
+  Not run (needs a signed-in session, for the Pixel check): the Check sign-in toast and the one-`vehicles`-call check for the shared ViewModel.

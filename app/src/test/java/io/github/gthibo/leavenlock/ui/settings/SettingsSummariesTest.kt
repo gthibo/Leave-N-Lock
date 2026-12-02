@@ -34,8 +34,8 @@ class SettingsSummariesTest {
     )
 
     @Test fun autoLock_requiredNoSignal() = assertEquals(
-        p(R.string.sum_no_signal),
-        autoLockSummary(AppSettings(useActivityRecognition = false, useGeofence = false)).first(),
+        listOf(p(R.string.sum_no_signal)),
+        autoLockSummary(AppSettings(useActivityRecognition = false, useGeofence = false)),
     )
 
     @Test fun autoLock_btTriggerOff() =
@@ -45,13 +45,13 @@ class SettingsSummariesTest {
         assertEquals(p(R.string.sum_set_hours), autoLockSummary(AppSettings(scheduleEnabled = true)).last())
 
     @Test fun car_allSet() = assertEquals(
-        listOf(p(R.string.sum_plain, "2027 IONIQ 5"), p(R.string.sum_signed_in), p(R.string.sum_bt_set)),
+        listOf(p(R.string.sum_plain, "2027 IONIQ 5"), p(R.string.sum_all_set)),
         carAccountSummary(carSet, signedIn = true),
     )
 
     @Test fun car_noNickname() = assertEquals(
-        p(R.string.sum_car_selected),
-        carAccountSummary(carSet.copy(vehicleNickname = null), signedIn = true).first(),
+        listOf(p(R.string.sum_car_selected), p(R.string.sum_all_set)),
+        carAccountSummary(carSet.copy(vehicleNickname = null), signedIn = true),
     )
 
     @Test fun car_notSignedIn() = assertEquals(

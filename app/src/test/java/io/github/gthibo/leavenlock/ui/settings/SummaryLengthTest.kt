@@ -8,9 +8,12 @@ import org.junit.Test
 import java.io.File
 import java.util.Locale
 
-/** Worst-case summaries must fit the text column on a phone at 1.15x font scale. */
+/**
+ * Worst-case summaries must fit the text column on a phone at 1.15x font scale. Measured on the
+ * API 37 emulator (412dp) at 1.15x, about 37 characters fit; 35 leaves a margin.
+ */
 class SummaryLengthTest {
-    private val max = 44
+    private val max = 35
 
     private val names: Map<Int, String> =
         R.string::class.java.fields.associate { it.getInt(null) to it.name }
@@ -49,17 +52,19 @@ class SummaryLengthTest {
             ),
         )
         check("both", autoLockSummary(AppSettings(graceSeconds = 180, scheduleEnabled = true)))
+        check("walk + geofence, 180 s, set hours", autoLockSummary(AppSettings(useActivityRecognition = true, useGeofence = true, graceSeconds = 180, scheduleEnabled = true)))
     }
 
     // A long vehicleNickname is passed through as-is; it relies on NavRow's maxLines = 1 + ellipsis.
     @Test fun car_worstCases() {
         check("not signed in", carAccountSummary(AppSettings(), false))
         check("no car", carAccountSummary(AppSettings(), true))
+        check("no car, no Bluetooth", carAccountSummary(AppSettings(vehicleId = null, carBluetoothMac = null), true))
         check("all set", carAccountSummary(carSet, true))
     }
 
     @Test fun notifications_worstCases() {
-        check("off", notificationsSummary(AppSettings(pinNotification = false, soundOnLock = false, hapticOnLock = false), true))
+        check("all off", notificationsSummary(AppSettings(pinNotification = false, soundOnLock = false, hapticOnLock = false), true))
         check("blocked", notificationsSummary(AppSettings(), false))
     }
 

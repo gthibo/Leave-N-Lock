@@ -21,6 +21,10 @@ fun modeStrip(mode: RunMode): ModeStrip = when (mode) {
     RunMode.DRY_RUN -> ModeStrip(R.string.set_dry_run, R.string.settings_mode_dry_sub)
 }
 
+/**
+ * Up to three parts: walk-away signals, grace wait, schedule. When no walk-away signal is left
+ * but one is required, every run skips, so grace and schedule don't matter and only that is shown.
+ */
 fun autoLockSummary(s: AppSettings): List<SummaryPart> {
     val first = when {
         !s.useBluetoothTrigger -> R.string.sum_bt_trigger_off
@@ -30,6 +34,7 @@ fun autoLockSummary(s: AppSettings): List<SummaryPart> {
         s.useGeofence -> R.string.sum_signals_geofence
         else -> R.string.sum_signals_bt_only
     }
+    if (first == R.string.sum_no_signal) return listOf(SummaryPart(first))
     return listOf(
         SummaryPart(first),
         SummaryPart(R.string.sum_grace, listOf(s.graceSeconds)),
@@ -37,6 +42,7 @@ fun autoLockSummary(s: AppSettings): List<SummaryPart> {
     )
 }
 
+/** Lists what is missing; when nothing is, shows the car (nickname or "Car selected") and "all set". */
 fun carAccountSummary(s: AppSettings, signedIn: Boolean): List<SummaryPart> {
     val gaps = buildList {
         if (!signedIn) add(SummaryPart(R.string.sum_not_signed_in))
@@ -47,8 +53,7 @@ fun carAccountSummary(s: AppSettings, signedIn: Boolean): List<SummaryPart> {
     val nickname = s.vehicleNickname
     return listOf(
         if (nickname != null) SummaryPart(R.string.sum_plain, listOf(nickname)) else SummaryPart(R.string.sum_car_selected),
-        SummaryPart(R.string.sum_signed_in),
-        SummaryPart(R.string.sum_bt_set),
+        SummaryPart(R.string.sum_all_set),
     )
 }
 
