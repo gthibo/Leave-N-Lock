@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+- **Updating straight from 0.2.0 now asks you to sign in again.** Versions 0.3.0 to 0.8.0 moved
+  your PIN and sign-in from the old storage; this version only deletes the old copy. If you're on
+  0.3.0 or later, nothing changes.
+
 ## [0.8.0] - 2026-12-02
 
 - **Settings has an overview.** A line at the top says whether LEAVE/LOCK locks for real (Armed)
