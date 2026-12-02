@@ -133,7 +133,6 @@ fun HelpScreen(onBack: () -> Unit) {
                     stringResource(R.string.help_diag_2_t) to stringResource(R.string.help_diag_2_d),
                     stringResource(R.string.help_diag_3_t) to stringResource(R.string.help_diag_3_d),
                     stringResource(R.string.help_diag_4_t) to stringResource(R.string.help_diag_4_d),
-                    stringResource(R.string.help_diag_5_t) to stringResource(R.string.help_diag_5_d),
                 ),
             )
 
