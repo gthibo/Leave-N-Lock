@@ -21,7 +21,7 @@ class SummaryLengthTest {
             .findAll(xml).associate { it.groupValues[1] to unescape(it.groupValues[2]) }
     }
 
-    private fun unescape(s: String) = s.replace("\'", "'").replace("&amp;", "&")
+    private fun unescape(s: String) = s.replace("\\'", "'").replace("&amp;", "&")
 
     private fun render(parts: List<SummaryPart>): String = parts.joinToString(SUMMARY_SEPARATOR) { part ->
         val name = names.getValue(part.res)
@@ -39,6 +39,15 @@ class SummaryLengthTest {
 
     @Test fun autoLock_worstCases() {
         check("bt off", autoLockSummary(AppSettings(useBluetoothTrigger = false, graceSeconds = 180, scheduleEnabled = true)))
+        check(
+            "no signal",
+            autoLockSummary(
+                AppSettings(
+                    useActivityRecognition = false, useGeofence = false,
+                    requireWalkAwayConfirmation = true, graceSeconds = 180, scheduleEnabled = true,
+                ),
+            ),
+        )
         check("both", autoLockSummary(AppSettings(graceSeconds = 180, scheduleEnabled = true)))
     }
 
