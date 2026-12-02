@@ -15,7 +15,7 @@ class SecureStoreTest {
     private val store = SecureStore(
         prefs = { fake },
         cipher = AesGcmSecretCipher { key },
-        legacy = NoLegacySecrets,
+        oldStore = NoOldSecureStore,
         warn = {},
     )
 
@@ -38,14 +38,14 @@ class SecureStoreTest {
     }
 
     @Test
-    fun clearEmptiesValuesButKeepsMarker() {
+    fun clearEmptiesValues() {
         store.savePin("1234")
         store.saveUsCredentials("me@x.com", "hunter2")
         store.clear()
         assertNull(store.loadPin())
         assertNull(store.loadUsUsername())
         assertNull(store.loadUsPassword())
-        assertEquals(1, fake.getInt("migrated", 0))
+        assertTrue(fake.all.isEmpty())
     }
 
     @Test
@@ -80,7 +80,7 @@ class SecureStoreTest {
         cipher: SecretCipher,
         warnings: MutableList<String> = mutableListOf(),
         primeKey: () -> Unit = {},
-    ) = SecureStore({ fake }, cipher, NoLegacySecrets, { warnings += it }, primeKey)
+    ) = SecureStore({ fake }, cipher, NoOldSecureStore, { warnings += it }, primeKey)
 
     private val throwingCipher = AesGcmSecretCipher { throw ProviderException("keystore down") }
 
