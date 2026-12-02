@@ -25,7 +25,10 @@ val hasReleaseSigning = releaseStoreFile?.exists() == true
 
 android {
     namespace = "io.github.gthibo.leavenlock"
-    compileSdk = 37
+    // Compose 1.13 needs API 37.1 to compile against; targetSdk stays 37.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "io.github.gthibo.leavenlock"

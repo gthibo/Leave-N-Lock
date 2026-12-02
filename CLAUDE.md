@@ -15,8 +15,9 @@ work. Everything else exists only to make that reliable, private, and effortless
 logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are out of scope.
 
 ## 2. Tech stack
-- 100% Kotlin, JDK 17, `minSdk 26`, `compileSdk 37`, `targetSdk 37`. Toolchain: Gradle 9.9.0,
-  AGP 9.5.1, Kotlin 2.4.21, KSP 2.3.13, Hilt 2.60.1, Ktor 3.6.1, OkHttp 5.5.1.
+- 100% Kotlin, JDK 17, `minSdk 26`, `compileSdk 37.1` (`release(37) { minorApiLevel = 1 }`;
+  Compose 1.13 needs it), `targetSdk 37`. Toolchain: Gradle 9.9.3,
+  AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14, Hilt 2.60.1, Ktor 3.6.1, OkHttp 5.5.1.
   Target rules in force: edge-to-edge can't be opted out (we never did); predictive back is on
   (`onBackPressed`/`KEYCODE_BACK` are not delivered: use Compose/`OnBackPressedDispatcher` only);
   orientation/resize locks are ignored on sw ≥ 600dp (set none); certificate transparency is on
@@ -816,3 +817,10 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   tests in `SettingsSummariesTest`). `NavRow` added to the design system page (bundle, styles,
   types, `components/NavRow/`), then `design/web/` refreshed from it. Stale "Settings →
   Vehicle details" comment in `HomeScreen` fixed.
+- 2026-12-02 — Dependabot #55 (KSP 2.3.14), #56 (Gradle 9.9.3) and #57 (AGP 9.5.3) merged.
+  Compose BOM 2026.09.00 → 2026.11.01 (`claude/compile-sdk-37-1`, replaces #53): Compose 1.13
+  requires compileSdk 37.1, so `compileSdk { version = release(37) { minorApiLevel = 1 } }`
+  (targetSdk stays 37) and CI / release / docs/TESTING.md install `platforms;android-37.1`.
+  Material 3 1.5 dropped the `Slider(value, …, thumb, track)` overload: `PgSlider` now builds a
+  `SliderState` (remembered per steps + range, value copied in on each composition, drags still
+  report through `onValueChange`) and draws its track from `coercedValueAsFraction`. Look unchanged.
