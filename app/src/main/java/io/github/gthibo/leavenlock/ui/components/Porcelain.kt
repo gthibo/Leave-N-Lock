@@ -43,6 +43,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -558,11 +559,13 @@ fun PgSlider(
         description?.let {
             Text(it, style = PorcelainText.body.copy(fontSize = 14.sp, lineHeight = 20.sp), color = mutedText, modifier = Modifier.padding(top = 2.dp))
         }
+        // Material 3 1.5 takes a custom thumb/track only with a SliderState. The caller still owns
+        // the value: it is copied in on every composition, and drags report through onValueChange.
+        val state = remember(steps, valueRange) { SliderState(value, steps, valueRange) }
+        if (state.value != value) state.value = value
         Slider(
-            value = value,
+            state = state,
             onValueChange = onValueChange,
-            valueRange = valueRange,
-            steps = steps,
             colors = SliderDefaults.colors(thumbColor = c.teal, activeTrackColor = c.teal, inactiveTrackColor = c.surfaceSunken),
             thumb = {
                 Box(
@@ -574,8 +577,7 @@ fun PgSlider(
                 )
             },
             track = { state ->
-                val span = state.valueRange.endInclusive - state.valueRange.start
-                val fraction = if (span <= 0f) 0f else ((state.value - state.valueRange.start) / span).coerceIn(0f, 1f)
+                val fraction = state.coercedValueAsFraction
                 Canvas(Modifier.fillMaxWidth().height(6.dp)) {
                     drawRect(c.surfaceSunken)
                     drawRect(c.line, style = Stroke(1.dp.toPx()))
