@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -435,6 +436,42 @@ fun SwitchRow(
 ) {
     SettingRow(title, description = description, divider = divider) {
         PgSwitch(checked, onCheckedChange, contentDescription = title)
+    }
+}
+
+/**
+ * A row that opens another page: optional icon well, title, one-line summary (ellipsized) and a
+ * trailing arrow. At least 64dp with an icon, 52dp without.
+ */
+@Composable
+fun NavRow(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    @DrawableRes icon: Int? = null,
+    divider: Boolean = true,
+) {
+    Column(modifier.fillMaxWidth()) {
+        if (divider) Hairline()
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = if (icon != null) 64.dp else 52.dp)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(vertical = PorcelainSpace.s3),
+            horizontalArrangement = Arrangement.spacedBy(PorcelainSpace.s4),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            icon?.let { IconWell(it, size = 40.dp, iconSize = 22.dp) }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = PorcelainText.bodyStrong)
+                summary?.let {
+                    Text(it, style = PorcelainText.bodySm, color = mutedText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            PgIcon(R.drawable.ic_pg_arrow_right, null, size = 16.dp, tint = mutedText)
+        }
     }
 }
 

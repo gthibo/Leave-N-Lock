@@ -66,8 +66,8 @@ Or just press **Run ▶** in Android Studio.
 ## 3. Exercise the app (no car needed)
 
 1. Launch the app, grant permissions.
-2. **Settings → Safety:** turn on **Demo mode**, keep **Dry run** selected.
-3. **Settings → Account:** tap **Sign in → "Skip and use Demo mode instead"**
+2. **Settings → App → Demo:** turn on **Demo mode**. In **Settings → Auto-lock**, keep **Dry run** selected.
+3. **Settings → Car & account:** tap **Sign in → "Skip and use Demo mode instead"**
    (or it's already demo). Then **Load vehicles** and select **My Ioniq 5**.
 4. Back on **Home:** flip the master switch **on**, then tap **Simulate leaving**.
 5. Watch the status card go `Confirming → Locking in Ns → Verifying → Locked ✓` and the
@@ -86,7 +86,7 @@ Run the unit tests to validate the core logic:
 The production trigger is a Bluetooth `ACL_DISCONNECTED` from your car. On a physical
 phone you can test end-to-end:
 1. Pair the phone with any Bluetooth device (even earbuds or your actual car).
-2. In **Settings → Car Bluetooth**, select that device as "the car".
+2. In **Settings → Car & account → Car Bluetooth**, select that device as "the car".
 3. Enable Leave-N-Lock, then turn the device off / walk out of range → the foreground
    service starts and the evaluation runs.
 
@@ -97,8 +97,8 @@ physical device for true Bluetooth testing.
 
 ## 5. Going live (US BlueLink)
 
-1. **Settings → Safety:** turn **Demo mode off**.
-2. **Account → Sign in:** enter your Hyundai BlueLink (US) email, password and 4-digit PIN —
+1. **Settings → App → Demo:** turn **Demo mode off**.
+2. **Settings → Car & account → Sign in:** enter your Hyundai BlueLink (US) email, password and 4-digit PIN —
    the same ones you use in the official Hyundai app. They are stored encrypted on the device.
 3. **Reload vehicles**, pick your car.
 4. Keep **Dry run** until you're confident, then switch to **Armed**.
