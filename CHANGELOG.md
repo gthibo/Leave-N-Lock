@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+- **Settings has an overview.** A line at the top says whether LEAVE/LOCK locks for real (Armed)
+  or only practises (Dry run). Below it, four categories (Auto-lock, Car & account,
+  Notifications & sounds, App), each with a one-line summary of what's set, and More: Activity,
+  Diagnostics, Help, About. Every setting is still there; Demo mode moved to App. Notifications
+  & sounds asks for notifications if they're off.
+
 ## [0.7.0] - 2026-12-01
 
 - **"API statistics" is now Diagnostics.** The same session, rate-limit and API-call details,

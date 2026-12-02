@@ -63,7 +63,8 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
   start 8 s (default), walk-away polls 3 s (`GEO_POLL_GPS_WAIT_MS`).
   It runs from the background (Bluetooth trigger), so it needs `ACCESS_BACKGROUND_LOCATION`; the
   service's `connectedDevice` type grants no location. Settings asks for it when "Remember parked
-  location" or "Geofence confirmation" is turned on (`BackgroundLocationNotice`). The geocode is
+  location" (Car & account) or "Geofence confirmation" (Auto-lock) is turned on
+  (`rememberLocationAccess` + `PermissionNotice` in `ui/settings/SettingsParts.kt`). The geocode is
   bounded (`GEOCODE_TIMEOUT_MS`) and handles `GeocodeListener.onError`, so it can't stall a run.
 - `data/detection/` — `ActivityRecognitionManager`, `GeofenceManager`.
 - `data/status/` — `StatusCache` (last full status; the single source for the Home card, widget
@@ -96,14 +97,23 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
   `work/StatusRefreshWorker`, `di/AppModule`.
 - `ui/` — Compose: `home/`, `activity/` (`ActivityPresentation` pure `rowText`/`dayGroups`, `ActivityRow`
   `ActivityItemRow`, `ActivityScreen` + `ActivityViewModel`: the full log by day with Copy / Share /
-  Clear), `settings/`, `login/`, `stats/` (the Diagnostics screen: session, rate limiting, totals,
+  Clear), `settings/` (overview `SettingsScreen`: run-mode strip, four category rows with one-line
+  summaries, More; plus `AutoLockSettingsScreen`, `CarAccountSettingsScreen`,
+  `NotificationSettingsScreen`, `AppSettingsScreen`, all under the `settings_graph` nav graph
+  (routes `settings`, `settings/auto_lock`, `settings/car`, `settings/notifications`,
+  `settings/app`) sharing one `SettingsViewModel` scoped to the graph entry; `SettingsParts`: the
+  shared `SettingsPageScaffold`, `SettingsNotices`, `PermissionNotice`, `PermissionAccess` and the
+  `remember*Permission` / `rememberLocationAccess` helpers; pure `SettingsSummaries` (one-line
+  category summaries, ≤ 44 chars, `SummaryLengthTest`; `modeStrip`) and `SettingsPlacement`
+  (`SETTINGS_PLACEMENT`: every `AppSettings` field's page, or `NOT_ON_SETTINGS`;
+  `SettingsPlacementTest`)), `login/`, `stats/` (the Diagnostics screen: session, rate limiting, totals,
   recent API calls; pure `commandModeLabel`), `help/`, `about/`, `onboarding/`,
   `permissions/` (`AppPermission`: the runtime permissions in welcome-page order with reason and
   need strings, `applicable(sdk)`; `openAppInfo`; `MissingPermissionsCard` +
   `rememberMissingPermissions` for Home. No gate in front of the app: `PermissionGate` is gone),
   `components/` (`Porcelain.kt`: the shared design pieces — `PgCard`, `PgButton`,
   `PgSwitch`, `PgRadio`, `PgSlider`, `PgLabel`, `SegmentMeter`, `StatTile`, `SettingRow`,
-  `PgField`, `PgTopBar`, `PorcelainMark`; `Hero.kt`: `HeroBanner`), `theme/` (`porcelain/` theme
+  `PgField`, `PgTopBar`, `NavRow`, `PorcelainMark`; `Hero.kt`: `HeroBanner`), `theme/` (`porcelain/` theme
   files copied from `design/`, `ThemeViewModel`), `AppNavigation`.
 
 ## 4. The two hard parts
@@ -257,9 +267,16 @@ Host `https://api.telematics.hyundaiusa.com`. Verified against `hyundai_kia_conn
   `applicable()` drops ones a given Android version grants at install). The welcome flow has one
   page per permission, asked only on "Allow" (a grant moves on; a refusal with no rationale left
   shows "Open App info"). Home shows `MissingPermissionsCard` while Nearby devices or
-  Notifications is off. Settings asks when a feature needs one: Refresh devices → Nearby devices,
-  Activity confirmation → Physical activity (a grant re-sends START_WATCH so transitions register),
-  parked spot / geofence → fine location, then "Allow all the time" (`PermissionNotice`). The data
+  Notifications is off. Settings asks in context, on the page that owns the feature
+  (`PermissionNotice`, helpers in `ui/settings/SettingsParts.kt`): Car & account → Nearby devices
+  (Refresh devices; a grant refreshes the list and re-sends START_WATCH) and, for "Remember parked
+  location", fine location then "Allow all the time"; Auto-lock → Physical activity (Activity
+  confirmation; a grant re-sends START_WATCH so transitions register) and, for "Geofence
+  confirmation", fine location then "Allow all the time"; Notifications & sounds → Notifications
+  (Android 13+, a notice at the top of the page while they're off; a grant re-sends START_WATCH to
+  re-post the watching notification). A new `AppSettings` field goes into `SETTINGS_PLACEMENT`
+  (`ui/settings/SettingsPlacement.kt`) and onto that page (`SettingsPlacementTest` fails
+  otherwise). The data
   layer already checks each permission, so nothing crashes when one is missing. Auto-lock's
   `connectedDevice` foreground service needs Nearby devices on Android 14+ (`startForeground`
   throws, and a `startForegroundService` start can't be undone without it), so
@@ -325,7 +342,12 @@ Read `design/README.md` before any UI, theme, icon, copy or notification work.
   GitHub Release (signed if the `RELEASE_*` secrets exist).
 
 ## 8. Open TODOs / known gaps
-**Where we left off (2026-12-01):** **v0.7.0 is prepared** (`claude/release-0.7.0`: versionCode 7,
+**Where we left off (2026-12-01):** **UI refresh part 4 (Settings categories, spec 5.5) is built**
+on `claude/ui-refresh-4-settings-impl` (plan `docs/superpowers/plans/2026-12-01-ui-refresh-4-settings.md`; see 9),
+emulator-checked (open question: at font 1.15× the Auto-lock and Car & account summaries
+end in an ellipsis), waiting for the Pixel check (spec §7) before its PR is merged. v0.7.0 is
+released (#48, tag `v0.7.0`).
+**Earlier (2026-12-01):** **v0.7.0 is prepared** (`claude/release-0.7.0`: versionCode 7,
 changelog dated 2026-12-01) with #41 (arrival line folded into the next run, no email in the
 sign-in line), #43 (UI refresh 1: steady Lock/Unlock pair, Verify lock text), #44 (no crash with
 Nearby devices off), #45 (no email in ApiMetrics), #46 (UI refresh 2: short results, saved log,
@@ -751,3 +773,17 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   activity list, the new Activity screen and Diagnostics changed. versionCode 6 → 7.
   `## [Unreleased]` rolled into `## [0.7.0]`; start a new `## [Unreleased]` heading with the next
   user-facing change. Still ships `LegacySecureStoreReader` / security-crypto.
+- 2026-12-01 — UI refresh part 4, Settings categories (`claude/ui-refresh-4-settings-impl`; spec 5.5, plan
+  `docs/superpowers/plans/2026-12-01-ui-refresh-4-settings.md`). Settings is now an overview
+  (`SettingsScreen`): a run-mode strip (Armed / Dry run, pure `modeStrip`; "Change" opens
+  Auto-lock), four `NavRow` categories with one-line summaries (pure `SettingsSummaries`, ≤ 44
+  chars, `SummaryLengthTest`) and More (Activity, Diagnostics, Help, About with the version).
+  Every setting moved unchanged onto `AutoLockSettingsScreen`, `CarAccountSettingsScreen`,
+  `NotificationSettingsScreen` or `AppSettingsScreen` (Demo mode now on App); the Auto-lock page
+  dropped its "Locking behaviour" title. The five routes live in a nested `settings_graph` and
+  share one `SettingsViewModel` scoped to the graph entry, so its init (`vehicles` call) runs once
+  per visit, not once per page. Shared page parts in `SettingsParts.kt`; `NavRow` added to
+  `Porcelain.kt`. `SETTINGS_PLACEMENT` maps every `AppSettings` field to its page
+  (`SettingsPlacementTest` fails on a field with no page and not in `NOT_ON_SETTINGS`). New:
+  Notifications & sounds shows a `PermissionNotice` asking for POST_NOTIFICATIONS while it's off.
+  Home's Demo banner opens `settings/app`. No locking-logic changes. 366 tests, lint 0 errors.
