@@ -325,7 +325,14 @@ Read `design/README.md` before any UI, theme, icon, copy or notification work.
   GitHub Release (signed if the `RELEASE_*` secrets exist).
 
 ## 8. Open TODOs / known gaps
-**Where we left off (2026-11-30):** `main` holds everything and is pushed. **v0.5.0 is the
+**Where we left off (2026-12-01):** **v0.7.0 is prepared** (`claude/release-0.7.0`: versionCode 7,
+changelog dated 2026-12-01) with #41 (arrival line folded into the next run, no email in the
+sign-in line), #43 (UI refresh 1: steady Lock/Unlock pair, Verify lock text), #44 (no crash with
+Nearby devices off), #45 (no email in ApiMetrics), #46 (UI refresh 2: short results, saved log,
+Activity screen; phone-tested on a debug build 2026-12-01) and #47 (UI refresh 3: Diagnostics).
+#43 was merged before its car test: run it (locked-fresh, stale, unlocked, in flight) before
+tagging `v0.7.0`. Next after the release: UI refresh part 4 (Settings categories, spec 5.5).
+**Earlier (2026-11-30):** `main` holds everything and is pushed. **v0.5.0 is the
 release of PR #35** (versionCode 5; tag `v0.5.0`): fresh status before locking (live read when
 Hyundai's snapshot is > 5 min old), `NOT_LOCKED` + skip reason instead of "Already secure",
 either walk-away signal confirms, 90 s required window, new-install defaults AR + geofence +
@@ -739,3 +746,8 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   (`DiagnosticsTextTest`, 2 tests). Package and route stay `stats`. API-call rows still show
   `ApiOutcome` names. Checked on the API 37 emulator (Demo, Dry run and Armed, light at 1.15×,
   dark at 1.0×, Help). 339 tests, lint 0 errors.
+- 0.7.0 (2026-12-01) — Release of #41, #43–#47 (arrival prelude, UI refresh parts 1–3, the
+  Nearby-devices crash fix, the email scrub in ApiMetrics). Minor bump: Home's buttons and
+  activity list, the new Activity screen and Diagnostics changed. versionCode 6 → 7.
+  `## [Unreleased]` rolled into `## [0.7.0]`; start a new `## [Unreleased]` heading with the next
+  user-facing change. Still ships `LegacySecureStoreReader` / security-crypto.
