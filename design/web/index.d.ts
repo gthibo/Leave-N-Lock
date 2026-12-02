@@ -15,6 +15,8 @@ export interface SliderProps { label: string; min?: number; max?: number; step?:
 export declare function Slider(props: SliderProps): React.ReactElement;
 export interface SettingRowProps { title: string; description?: string; control?: React.ReactNode }
 export declare function SettingRow(props: SettingRowProps): React.ReactElement;
+export interface NavRowProps extends React.ButtonHTMLAttributes<HTMLButtonElement> { title: string; summary?: string; icon?: IconName }
+export declare function NavRow(props: NavRowProps): React.ReactElement;
 export interface ReadoutProps { label?: string; value: React.ReactNode; unit?: string; note?: React.ReactNode; size?: 'lg' | 'sm' }
 export declare function Readout(props: ReadoutProps): React.ReactElement;
 export interface SegmentMeterProps { value: number; segments?: number; tone?: 'teal' | 'signal'; label?: string; scale?: boolean }
@@ -32,4 +34,4 @@ export interface MarkProps { size?: number; tone?: 'auto' | 'light'; compact?: b
 export declare function Mark(props: MarkProps): React.ReactElement;
 export interface IconProps { name: IconName; size?: number; title?: string }
 export declare function Icon(props: IconProps): React.ReactElement;
-declare global { interface Window { Porcelain: { Button: typeof Button; Label: typeof Label; Field: typeof Field; Switch: typeof Switch; Radio: typeof Radio; Slider: typeof Slider; SettingRow: typeof SettingRow; Readout: typeof Readout; SegmentMeter: typeof SegmentMeter; StatTile: typeof StatTile; Card: typeof Card; Panel: typeof Card; TopBar: typeof TopBar; PixelGrid: typeof PixelGrid; Mark: typeof Mark; Icon: typeof Icon } } }
+declare global { interface Window { Porcelain: { Button: typeof Button; Label: typeof Label; Field: typeof Field; Switch: typeof Switch; Radio: typeof Radio; Slider: typeof Slider; SettingRow: typeof SettingRow; NavRow: typeof NavRow; Readout: typeof Readout; SegmentMeter: typeof SegmentMeter; StatTile: typeof StatTile; Card: typeof Card; Panel: typeof Card; TopBar: typeof TopBar; PixelGrid: typeof PixelGrid; Mark: typeof Mark; Icon: typeof Icon } } }

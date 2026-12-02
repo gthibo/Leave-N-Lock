@@ -16,9 +16,18 @@ const val SUMMARY_SEPARATOR = " · "
 /** Text for the strip at the top of Settings that shows the run mode. */
 data class ModeStrip(@StringRes val title: Int, @StringRes val subtitle: Int)
 
-fun modeStrip(mode: RunMode): ModeStrip = when (mode) {
-    RunMode.ARMED -> ModeStrip(R.string.set_armed, R.string.settings_mode_armed_sub)
-    RunMode.DRY_RUN -> ModeStrip(R.string.set_dry_run, R.string.settings_mode_dry_sub)
+/** In Demo mode nothing reaches the real car, whatever the run mode, so the subtitle says so. */
+fun modeStrip(mode: RunMode, demoMode: Boolean): ModeStrip {
+    val title = when (mode) {
+        RunMode.ARMED -> R.string.set_armed
+        RunMode.DRY_RUN -> R.string.set_dry_run
+    }
+    val subtitle = when {
+        demoMode -> R.string.settings_mode_demo_sub
+        mode == RunMode.ARMED -> R.string.settings_mode_armed_sub
+        else -> R.string.settings_mode_dry_sub
+    }
+    return ModeStrip(title, subtitle)
 }
 
 /**

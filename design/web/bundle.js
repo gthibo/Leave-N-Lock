@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"Porcelain","components":[{"name":"Button"},{"name":"Label"},{"name":"Field"},{"name":"Switch"},{"name":"Radio"},{"name":"Slider"},{"name":"SettingRow"},{"name":"Readout"},{"name":"SegmentMeter"},{"name":"StatTile"},{"name":"Card"},{"name":"TopBar"},{"name":"PixelGrid"},{"name":"Mark"},{"name":"Icon"}]} */
+/* @ds-bundle: {"format":4,"namespace":"Porcelain","components":[{"name":"Button"},{"name":"Label"},{"name":"Field"},{"name":"Switch"},{"name":"Radio"},{"name":"Slider"},{"name":"SettingRow"},{"name":"NavRow"},{"name":"Readout"},{"name":"SegmentMeter"},{"name":"StatTile"},{"name":"Card"},{"name":"TopBar"},{"name":"PixelGrid"},{"name":"Mark"},{"name":"Icon"}]} */
 (function () {
   var R = window.React, h = R.createElement;
   function cx() { return Array.prototype.filter.call(arguments, Boolean).join(' '); }
@@ -63,6 +63,14 @@
     return h('div', { className: cx('pg-setting', p.className) },
       h('div', { className: 'pg-setting-text' }, h('div', { className: 'pg-setting-title' }, p.title), p.description ? h('div', { className: 'pg-setting-desc' }, p.description) : null),
       p.control || null);
+  }
+
+  function NavRow(p) {
+    var rest = omit(p, ['title', 'summary', 'icon', 'className']);
+    return h('button', Object.assign({ type: 'button' }, rest, { className: cx('pg-nav', p.className) }),
+      p.icon ? h('span', { className: 'pg-well pg-well-sm' }, h(Icon, { name: p.icon, size: 22 })) : null,
+      h('span', { className: 'pg-nav-text' }, h('span', { className: 'pg-setting-title' }, p.title), p.summary ? h('span', { className: 'pg-nav-summary' }, p.summary) : null),
+      h(Icon, { name: 'arrow-right', size: 16, className: 'pg-nav-arrow' }));
   }
 
   function Radio(p) {
@@ -162,5 +170,5 @@
     return h('span', { className: cx('pg-mark', p.tone === 'light' && 'pg-mark-on-deep', p.className), role: 'img', 'aria-label': 'LEAVE/LOCK', style: p.wordSize ? { fontSize: p.wordSize } : null }, g, word);
   }
 
-  window.Porcelain = Object.assign(window.Porcelain || {}, { Button: Button, Label: Label, Field: Field, Switch: Switch, Radio: Radio, Slider: Slider, SettingRow: SettingRow, Readout: Readout, SegmentMeter: SegmentMeter, StatTile: StatTile, Card: Card, Panel: Card, TopBar: TopBar, PixelGrid: PixelGrid, Mark: Mark, Icon: Icon });
+  window.Porcelain = Object.assign(window.Porcelain || {}, { Button: Button, Label: Label, Field: Field, Switch: Switch, Radio: Radio, Slider: Slider, SettingRow: SettingRow, NavRow: NavRow, Readout: Readout, SegmentMeter: SegmentMeter, StatTile: StatTile, Card: Card, Panel: Card, TopBar: TopBar, PixelGrid: PixelGrid, Mark: Mark, Icon: Icon });
 })();

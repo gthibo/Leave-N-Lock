@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- **Demo mode no longer says "Locks your car for real".** In Demo mode, the line at the top of
+  Settings now says "Demo mode: simulated car only", whichever of Armed or Dry run is chosen.
+
 ## [0.8.0] - 2026-12-02
 
 - **Settings has an overview.** A line at the top says whether LEAVE/LOCK locks for real (Armed)

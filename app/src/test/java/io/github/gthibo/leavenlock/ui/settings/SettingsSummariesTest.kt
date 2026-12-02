@@ -88,11 +88,19 @@ class SettingsSummariesTest {
     )
 
     @Test fun mode_armed() = assertEquals(
-        ModeStrip(R.string.set_armed, R.string.settings_mode_armed_sub), modeStrip(RunMode.ARMED),
+        ModeStrip(R.string.set_armed, R.string.settings_mode_armed_sub), modeStrip(RunMode.ARMED, demoMode = false),
     )
 
     @Test fun mode_dryRun() = assertEquals(
-        ModeStrip(R.string.set_dry_run, R.string.settings_mode_dry_sub), modeStrip(RunMode.DRY_RUN),
+        ModeStrip(R.string.set_dry_run, R.string.settings_mode_dry_sub), modeStrip(RunMode.DRY_RUN, demoMode = false),
+    )
+
+    @Test fun mode_armed_demo() = assertEquals(
+        ModeStrip(R.string.set_armed, R.string.settings_mode_demo_sub), modeStrip(RunMode.ARMED, demoMode = true),
+    )
+
+    @Test fun mode_dryRun_demo() = assertEquals(
+        ModeStrip(R.string.set_dry_run, R.string.settings_mode_demo_sub), modeStrip(RunMode.DRY_RUN, demoMode = true),
     )
 
     @Test fun atMostThreeParts() {
