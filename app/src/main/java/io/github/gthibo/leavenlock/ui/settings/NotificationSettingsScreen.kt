@@ -21,6 +21,7 @@ import io.github.gthibo.leavenlock.ui.components.ButtonVariant
 import io.github.gthibo.leavenlock.ui.components.PgButton
 import io.github.gthibo.leavenlock.ui.components.SwitchRow
 import io.github.gthibo.leavenlock.ui.components.mutedText
+import io.github.gthibo.leavenlock.ui.permissions.openAppInfo
 import io.github.gthibo.leavenlock.ui.theme.porcelain.PorcelainSpace
 import io.github.gthibo.leavenlock.ui.theme.porcelain.PorcelainText
 
@@ -30,6 +31,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel)
     SettingsNotices(viewModel)
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val notifications = rememberNotificationPermission(settings.enabled)
 
     // Ringtone/sound picker for the custom lock sound.
     val soundPicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -40,6 +42,14 @@ fun NotificationSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel)
     }
 
     SettingsPageScaffold(stringResource(R.string.settings_cat_notifications), onBack) {
+        if (!notifications.granted) {
+            PermissionNotice(
+                stringResource(R.string.set_notif_perm_needed),
+                stringResource(R.string.perm_allow),
+                notifications.request,
+                { openAppInfo(context) },
+            )
+        }
         Section(stringResource(R.string.sec_notification)) {
             RowToggle(
                 title = stringResource(R.string.set_pin_title),

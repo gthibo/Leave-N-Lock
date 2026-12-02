@@ -321,6 +321,7 @@
     <string name="set_low_volt_threshold">Warn below: %1$d%%</string>
     <string name="set_badge_title">Show app badge</string>
     <string name="set_badge_sub">Show a dot/count on the app icon. Off by default since the notification is already there.</string>
+    <string name="set_notif_perm_needed">Notifications are off for LEAVE/LOCK, so you won\'t see auto-lock runs or hear the lock sound.</string>
     <string name="set_notif_icon_title">Show status-bar icon</string>
     <string name="set_notif_icon_sub">Show the LEAVE/LOCK icon in the status bar. When off, the notification stays in the shade only.</string>
     <string name="set_auto_refresh_open_title">Auto-refresh on open</string>

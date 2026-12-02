@@ -93,6 +93,7 @@ import io.github.gthibo.leavenlock.ui.util.TimeFormat
 @Composable
 fun HomeScreen(
     onOpenSettings: () -> Unit,
+    onOpenDemoSettings: () -> Unit,
     onOpenHelp: () -> Unit,
     onOpenActivity: () -> Unit,
     onOpenLogin: () -> Unit = {},
@@ -178,7 +179,7 @@ fun HomeScreen(
             ) {
                 if (settings.demoMode) {
                     // First thing on screen: in Demo mode nothing reaches the real car.
-                    item { DemoModeBanner(onOpenSettings = onOpenSettings) }
+                    item { DemoModeBanner(onOpenSettings = onOpenDemoSettings) }
                 }
                 item {
                     StatusCard(

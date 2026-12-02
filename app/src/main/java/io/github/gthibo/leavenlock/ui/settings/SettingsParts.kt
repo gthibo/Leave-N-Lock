@@ -112,6 +112,19 @@ internal fun rememberActivityPermission(enabled: Boolean): PermissionAccess {
     return PermissionAccess(hasActivity) { activity.launchPermissionRequest() }
 }
 
+/** Notifications (Android 13+): without them the auto-lock runs and the lock sound are silent. */
+@OptIn(ExperimentalPermissionsApi::class)
+@Composable
+internal fun rememberNotificationPermission(enabled: Boolean): PermissionAccess {
+    val context = LocalContext.current
+    val notifications = rememberPermissionState(AppPermission.NOTIFICATIONS.permission) { granted ->
+        // Re-posts the watching notification.
+        if (granted && enabled) AutoLockService.startWatching(context)
+    }
+    val hasNotifications = Build.VERSION.SDK_INT < AppPermission.NOTIFICATIONS.minSdk || notifications.status.isGranted
+    return PermissionAccess(hasNotifications) { notifications.launchPermissionRequest() }
+}
+
 /** Nearby devices, to list the paired car (and to notice it disconnecting). */
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable

@@ -72,6 +72,7 @@ private fun AppNavHost(
         composable(Routes.HOME) {
             HomeScreen(
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenDemoSettings = { navController.navigate(Routes.SETTINGS_APP) },
                 onOpenHelp = { navController.navigate(Routes.HELP) },
                 onOpenLogin = { navController.navigate(Routes.LOGIN) },
                 onOpenActivity = { navController.navigate(Routes.ACTIVITY) },
