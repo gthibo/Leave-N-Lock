@@ -17,7 +17,7 @@ import javax.inject.Singleton
 class SecureStore internal constructor(
     prefs: () -> SharedPreferences,
     private val cipher: SecretCipher,
-    private val legacy: LegacySecretSource,
+    private val oldStore: OldSecureStore,
     private val warn: (String) -> Unit,
     private val primeKey: () -> Unit = {},
 ) {
@@ -25,7 +25,7 @@ class SecureStore internal constructor(
     constructor(@ApplicationContext context: Context) : this(
         prefs = { context.getSharedPreferences(PREFS_FILE, Context.MODE_PRIVATE) },
         cipher = AesGcmSecretCipher { KeystoreKey.getOrCreate() },
-        legacy = LegacySecureStoreReader(context),
+        oldStore = OldSecureStoreFile(context),
         warn = { Log.w("SecureStore", it) },
         primeKey = { KeystoreKey.getOrCreate() },
     )
@@ -56,59 +56,20 @@ class SecureStore internal constructor(
         } catch (e: Exception) {
             warn("Keystore key unavailable: ${e.javaClass.simpleName}")
         }
-        try {
-            migrate(opened)
-        } catch (e: Exception) {
-            warn("Migration not saved: ${e.javaClass.simpleName}")
-        }
+        deleteOldStore()
         SECRET_KEYS.forEach { decryptLocked(opened, it) }
         return opened
     }
 
     /**
-     * Moves the old store's values into [target] once (design §5). Runs inside the synchronized
-     * open, so once per instance. A failure before the commit leaves both files untouched and is
-     * retried by the next instance (next process); until then reads return null.
+     * Deletes what's left of the pre-0.3.0 store (design §5b). Its values are not read: an install
+     * updating straight from 0.2.0 signs in again. A failed delete is retried on the next open.
      */
-    private fun migrate(target: SharedPreferences) {
-        if (target.contains(KEY_MIGRATED)) {
-            if (legacy.exists()) deleteLegacy()
-            return
-        }
-        if (!legacy.exists()) {
-            target.edit().putInt(KEY_MIGRATED, 1).commit()
-            return
-        }
-        val old = try {
-            legacy.read()
-        } catch (e: Exception) {
-            warn("Old secure store unreadable: ${e.javaClass.simpleName}")
-            if (target.edit().putInt(KEY_MIGRATED, 1).commit()) {
-                deleteLegacy()
-            } else {
-                warn("Migration not saved: commit failed")
-            }
-            return
-        }
-        // Without a marker, a value already in the target was saved after a failed migration,
-        // so it is newer than the old store's: never overwrite it.
-        val encrypted = listOf(KEY_PIN to old.pin, KEY_US_USERNAME to old.usUsername,
-            KEY_US_PASSWORD to old.usPassword)
-            .filter { (key, _) -> !target.contains(key) }
-            .mapNotNull { (key, value) -> value?.let { key to cipher.encrypt(it, key) } }
-        val editor = target.edit()
-        encrypted.forEach { (key, blob) -> editor.putString(key, blob) }
-        editor.putInt(KEY_MIGRATED, 1)
-        if (editor.commit()) {
-            deleteLegacy()
-        } else {
-            warn("Migration not saved: commit failed")
-        }
-    }
-
-    private fun deleteLegacy() {
+    private fun deleteOldStore() {
         try {
-            legacy.delete()
+            if (!oldStore.exists()) return
+            oldStore.delete()
+            warn("Old secure store deleted")
         } catch (e: Exception) {
             warn("Old secure store not deleted: ${e.javaClass.simpleName}")
         }
@@ -137,7 +98,7 @@ class SecureStore internal constructor(
     fun loadUsPassword(): String? = load(KEY_US_PASSWORD)
     fun clearUsCredentials() = remove(KEY_US_USERNAME, KEY_US_PASSWORD)
 
-    /** Removes the secrets; keeps the migration marker so old data is never resurrected. */
+    /** Removes the secrets. */
     fun clear() = remove(*SECRET_KEYS)
 
     private fun remove(vararg keys: String) = withPrefs { prefs, _ ->
@@ -189,7 +150,6 @@ class SecureStore internal constructor(
 
     private companion object {
         const val PREFS_FILE = "secure_v2"
-        const val KEY_MIGRATED = "migrated"
         const val KEY_PIN = "service_pin"
         const val KEY_US_USERNAME = "us_username"
         const val KEY_US_PASSWORD = "us_password"

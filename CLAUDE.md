@@ -49,8 +49,8 @@ logging, multi-user, cloud, or analytics. Kia, Genesis and non-US regions are ou
 - `data/settings/` — `AppSettings`, `SettingsRepository` (DataStore). All non-secret prefs.
 - `data/secure/` — `SecureStore`: BlueLink PIN + US email/password, encrypted. **Never log them.**
   `SecretCipher` (AES-GCM, AAD = key name), `KeystoreKey` (Keystore alias `leavenlock_secure_v1`),
-  `LegacySecureStoreReader` + `LegacySecretSource` (one-time read of the old `autolock_secure`
-  file; the only security-crypto user).
+  `OldSecureStore` / `OldSecureStoreFile` (deletes the pre-0.3.0 `autolock_secure` file and its
+  master key without reading them; no security-crypto).
 - `data/device/` — `BluetoothDevices` (bonded devices for the car picker).
 - `data/location/` — `LocationHelper` (fresh, accurate fix + reverse-geocoded parked label),
   pure `FixRules` / `FixQuality` (which fix to use: fresh ≤ `MAX_FIX_AGE_MS` 5 s, "good enough"
@@ -235,10 +235,12 @@ Host `https://api.telematics.hyundaiusa.com`. Verified against `hyundai_kia_conn
   keep the value; failed saves are warned (class name only), never thrown. Not backed up: the
   manifest sets `allowBackup`/`fullBackupContent` false (Android 11 and below) and
   `res/xml/data_extraction_rules.xml` excludes every domain from `<cloud-backup>` and
-  `<device-transfer>` (Android 12+, where `allowBackup="false"` doesn't stop D2D transfer). A
-  one-time migration on first open (warmed up on `Dispatchers.IO` by `AutoLockApp`) copies the
-  old `autolock_secure` EncryptedSharedPreferences values in one `commit()` and deletes the old
-  file and master key.
+  `<device-transfer>` (Android 12+, where `allowBackup="false"` doesn't stop D2D transfer). On
+  open (warmed up on `Dispatchers.IO` by `AutoLockApp`) it deletes any leftover pre-0.3.0
+  `autolock_secure` EncryptedSharedPreferences file and its master key without reading them
+  (0.3.0–0.8.0 migrated them; an install updating straight from 0.2.0 signs in again). A failed
+  delete is retried on the next open. Old installs may still hold a `migrated` int in
+  `secure_v2`; nothing reads it.
   Decrypted values are cached in memory after warm-up (and the Keystore key handle is cached), so
   reads don't hit StrongBox; a transient Keystore error is retried on the next read.
 - Network: `network_security_config.xml` forbids cleartext, trusts system CAs only. An OkHttp
@@ -418,9 +420,6 @@ Merged before its full car test at the maintainer's call; the maintainer then co
 #23 and #24 all working in the car (2026-11-27).
 Ideas not started yet, in priority order: US diagnostics export with redaction; Stats "Session
 expires" row; car-reported location. New work goes on its own branch cut from `main`.
-- Remove `LegacySecureStoreReader` and the `androidx.security:security-crypto` dependency
-  (planned for the release after v0.3.0; v0.4.0 still ships them, so 0.2.0 installs can still
-  migrate). Once removed, a 0.2.0 install updating directly will have to sign in again.
 - Only tested on an Ioniq 5. Gather compatibility reports for other US Hyundais.
 - The live verify read (`refresh: true`) is built from the reference libraries and mock-tested
   only. In the 2026-11-06 car test the cached reads always confirmed first, so it hasn't run
@@ -802,6 +801,15 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   2026-12-02 on a debug build, signed in and Armed at 1.15×). Minor bump: Settings layout changed.
   versionCode 7 → 8. `## [Unreleased]` rolled into `## [0.8.0]`; start a new `## [Unreleased]`
   heading with the next user-facing change. Still ships `LegacySecureStoreReader` / security-crypto.
+- 2026-12-02 — Removed the security-crypto migration (`claude/remove-legacy-secure-store`), due
+  since v0.3.0. `LegacySecureStoreReader` / `LegacySecretSource` and the
+  `androidx.security:security-crypto` dependency are gone; `SecureStore` no longer copies old
+  values or writes the `migrated` marker. New `OldSecureStore` / `OldSecureStoreFile` delete a
+  leftover `autolock_secure` file and `_androidx_security_master_key_` without reading them
+  (logged as a warning; a failed delete is retried next open). An install updating straight from
+  0.2.0 signs in again. `SecureStoreMigrationTest` (11) replaced by `SecureStoreOldStoreTest` (5);
+  `SecureStoreDeviceTest` seeds a stand-in file and key (2 tests pass on the API 37 emulator).
+  361 tests, lint 0 errors.
 - 2026-12-02 — Settings follow-ups (`claude/settings-follow-ups`). The mode strip said "Locks your
   car for real" for Armed in Demo mode; `modeStrip(runMode, demoMode)` now gives
   `settings_mode_demo_sub` ("Demo mode: simulated car only") whenever Demo mode is on (2 new
