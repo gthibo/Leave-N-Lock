@@ -23,6 +23,11 @@ class SettingsPlacementTest {
     }
 
     @Test
+    fun noFieldIsListedTwice() {
+        assertEquals(SETTINGS_PLACEMENT_ENTRIES.size, SETTINGS_PLACEMENT.size)
+    }
+
+    @Test
     fun demoModeIsOnApp() {
         assertEquals(SettingsPage.APP, SETTINGS_PLACEMENT["demoMode"])
     }

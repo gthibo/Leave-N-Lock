@@ -344,9 +344,13 @@ Read `design/README.md` before any UI, theme, icon, copy or notification work.
 ## 8. Open TODOs / known gaps
 **Where we left off (2026-12-01):** **UI refresh part 4 (Settings categories, spec 5.5) is built**
 on `claude/ui-refresh-4-settings-impl` (plan `docs/superpowers/plans/2026-12-01-ui-refresh-4-settings.md`; see 9),
-emulator-checked (open question: at font 1.15× the Auto-lock and Car & account summaries
-end in an ellipsis), waiting for the Pixel check (spec §7) before its PR is merged. v0.7.0 is
-released (#48, tag `v0.7.0`).
+emulator-checked with one open item: 22 checks passed, 1 failed, 2 not run. The failure: at font scale
+1.15× overview summaries ellipsize (about 37 characters fit, not the 44 `SummaryLengthTest` assumes),
+covering the signed-out Demo defaults and the normal signed-in Car row ("2027 IONIQ 5 · signed in ·
+Bluetooth set", 40). Open, waiting on the maintainer's decision (shorter copy + lower cap, or
+two-line summaries). Not run (needs a signed-in session): the Check sign-in toast and the
+one-`vehicles`-call check for the shared ViewModel; both are for the Pixel check (spec §7), which
+must pass before its PR is merged. v0.7.0 is released (#48, tag `v0.7.0`).
 **Earlier (2026-12-01):** **v0.7.0 is prepared** (`claude/release-0.7.0`: versionCode 7,
 changelog dated 2026-12-01) with #41 (arrival line folded into the next run, no email in the
 sign-in line), #43 (UI refresh 1: steady Lock/Unlock pair, Verify lock text), #44 (no crash with
@@ -787,3 +791,8 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   (`SettingsPlacementTest` fails on a field with no page and not in `NOT_ON_SETTINGS`). New:
   Notifications & sounds shows a `PermissionNotice` asking for POST_NOTIFICATIONS while it's off.
   Home's Demo banner opens `settings/app`. No locking-logic changes. 366 tests, lint 0 errors.
+  Emulator check: 22 passed, 1 failed, 2 not run. Failed: at font scale 1.15× summaries ellipsize
+  (about 37 characters fit, not the 44 `SummaryLengthTest` assumes), including the signed-out Demo
+  defaults and the normal signed-in Car row (40 chars); open, waiting on the maintainer (shorter
+  copy + lower cap, or two-line summaries). Not run (needs a signed-in session, for the Pixel
+  check): the Check sign-in toast and the one-`vehicles`-call check for the shared ViewModel.

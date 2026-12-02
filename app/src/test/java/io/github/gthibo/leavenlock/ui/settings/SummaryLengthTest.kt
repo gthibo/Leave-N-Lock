@@ -51,6 +51,7 @@ class SummaryLengthTest {
         check("both", autoLockSummary(AppSettings(graceSeconds = 180, scheduleEnabled = true)))
     }
 
+    // A long vehicleNickname is passed through as-is; it relies on NavRow's maxLines = 1 + ellipsis.
     @Test fun car_worstCases() {
         check("not signed in", carAccountSummary(AppSettings(), false))
         check("no car", carAccountSummary(AppSettings(), true))

@@ -537,13 +537,13 @@
     <string name="help_signin_3_t">\"Sign-in rejected\"</string>
     <string name="help_signin_3_d">Double-check the email and password work in the official Hyundai app, then try again.</string>
     <string name="help_signin_5_t">No vehicles after login</string>
-    <string name="help_signin_5_d">Tap Reload vehicles in Settings → Account.</string>
+    <string name="help_signin_5_d">Tap Reload vehicles in Settings → Car &amp; account.</string>
     <string name="help_signin_6_t">Prefer no account?</string>
     <string name="help_signin_6_d">Turn on Demo mode to use the whole app with a simulated car.</string>
 
     <string name="help_sec_reliab">Reliability tips</string>
     <string name="help_reliab_1_t">Battery optimization</string>
-    <string name="help_reliab_1_d">Open Settings → Keep LEAVE/LOCK running → Battery settings and allow LEAVE/LOCK unrestricted background use so the trigger fires reliably.</string>
+    <string name="help_reliab_1_d">Open Settings → App → Keep LEAVE/LOCK running → Battery settings and allow LEAVE/LOCK unrestricted background use so the trigger fires reliably.</string>
     <string name="help_reliab_2_t">Background limits</string>
     <string name="help_reliab_2_d">On Samsung/Xiaomi/Huawei/OnePlus, add LEAVE/LOCK to \"never sleeping apps\" and disable any \"restrict background\" option (Settings → App info).</string>
     <string name="help_reliab_3_t">Keep it enabled</string>

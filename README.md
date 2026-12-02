@@ -52,15 +52,15 @@ Grab the APK from [Releases](../../releases), or build it yourself (below). Andr
 
 ## First launch
 1. Grant the permissions it asks for (Bluetooth, location, activity, notifications).
-2. **Settings → Account → Sign in** with your BlueLink (US) email, password and 4-digit PIN.
+2. **Settings → Car & account → Sign in** with your BlueLink (US) email, password and 4-digit PIN.
    Or turn on **Demo mode** to look around first.
 3. **Reload vehicles** and pick your car.
-4. **Settings → Car Bluetooth:** pick the paired device that is your car.
+4. **Settings → Car & account → Car Bluetooth:** pick the paired device that is your car.
 5. Leave **Dry run** on and tap **Simulate leaving** on the Home screen to watch the full flow.
    Then do a real walk-away test or two, still in Dry run.
 6. When you trust it, switch to **Armed**.
 7. Allow background location and turn off battery optimization for LEAVE/LOCK
-   (Settings → Keep LEAVE/LOCK running), or Android may stop it in the background.
+   (Settings → App → Keep LEAVE/LOCK running), or Android may stop it in the background.
 
 ## Privacy & security
 - Your BlueLink email, password and PIN are stored **encrypted on the phone**
