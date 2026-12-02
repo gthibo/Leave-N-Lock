@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.7.0] - 2026-12-01
 
 - **"API statistics" is now Diagnostics.** The same session, rate-limit and API-call details,
   without the activity log, which now has its own Activity screen. "Command mode" reads Dry run or
@@ -248,6 +248,7 @@ Hyundai Ioniq 5 through Hyundai BlueLink (US) when you walk away.
   installed next to the original app.
 - **Tested on** an Ioniq 5 only. Other BlueLink-enabled US Hyundais may work.
 
+[0.7.0]: https://github.com/gthibo/Leave-N-Lock/releases/tag/v0.7.0
 [0.6.0]: https://github.com/gthibo/Leave-N-Lock/releases/tag/v0.6.0
 [0.5.0]: https://github.com/gthibo/Leave-N-Lock/releases/tag/v0.5.0
 [0.4.0]: https://github.com/gthibo/Leave-N-Lock/releases/tag/v0.4.0
