@@ -38,7 +38,7 @@ fun AppSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel) {
         uri?.let(viewModel::restoreFromUri)
     }
 
-    SettingsPage(stringResource(R.string.settings_cat_app), onBack) {
+    SettingsPageScaffold(stringResource(R.string.settings_cat_app), onBack) {
         Section(stringResource(R.string.sec_appearance)) {
             GroupTitle(stringResource(R.string.set_theme))
             ThemeMode.entries.forEach { mode ->

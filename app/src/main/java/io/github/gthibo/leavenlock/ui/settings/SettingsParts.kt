@@ -43,7 +43,7 @@ import io.github.gthibo.leavenlock.ui.theme.porcelain.PorcelainText
 
 /** One Settings page: top bar with back, then a scrolling column of sections. */
 @Composable
-internal fun SettingsPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsPageScaffold(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = Porcelain.colors.surface,
@@ -73,15 +73,12 @@ internal fun SettingsNotices(viewModel: SettingsViewModel) {
     }
 }
 
-/** Whether background location is usable, and how to ask for it. */
-internal class LocationAccess(val granted: Boolean, val request: () -> Unit)
-
 /** Whether a runtime permission is usable (or not needed on this Android version), and how to ask for it. */
 internal class PermissionAccess(val granted: Boolean, val request: () -> Unit)
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
-internal fun rememberLocationAccess(): LocationAccess {
+internal fun rememberLocationAccess(): PermissionAccess {
     // Background location ("Allow all the time"): the parked-spot save and the geofence check run
     // when the car's Bluetooth drops, with the app in the background. Before Android 10 the
     // foreground location grant covers that.
@@ -97,7 +94,7 @@ internal fun rememberLocationAccess(): LocationAccess {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> backgroundLocation.launchPermissionRequest()
         }
     }
-    return LocationAccess(hasBackgroundLocation, requestBackgroundLocation)
+    return PermissionAccess(hasBackgroundLocation, requestBackgroundLocation)
 }
 
 /**

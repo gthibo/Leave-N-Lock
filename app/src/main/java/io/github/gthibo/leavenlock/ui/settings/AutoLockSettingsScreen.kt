@@ -24,10 +24,8 @@ fun AutoLockSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel) {
     val context = LocalContext.current
     val location = rememberLocationAccess()
     val activity = rememberActivityPermission(settings.enabled)
-    val bgLocationNeeded = stringResource(R.string.set_bg_location_needed)
-    val bgLocationAllow = stringResource(R.string.set_bg_location_allow)
 
-    SettingsPage(stringResource(R.string.settings_cat_auto_lock), onBack) {
+    SettingsPageScaffold(stringResource(R.string.settings_cat_auto_lock), onBack) {
         Section(stringResource(R.string.sec_locking)) {
             PgRadio(
                 label = stringResource(R.string.set_dry_run),
@@ -84,7 +82,12 @@ fun AutoLockSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel) {
                 },
             )
             if (settings.useGeofence && !location.granted) {
-                PermissionNotice(bgLocationNeeded, bgLocationAllow, location.request, { openAppInfo(context) })
+                PermissionNotice(
+                    stringResource(R.string.set_bg_location_needed),
+                    stringResource(R.string.set_bg_location_allow),
+                    location.request,
+                    { openAppInfo(context) },
+                )
             }
             if (settings.useGeofence) {
                 // Shown in feet, 50-250 ft in 10 ft steps; stored in metres.

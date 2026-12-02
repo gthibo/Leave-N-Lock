@@ -30,7 +30,7 @@ fun CarAccountSettingsScreen(onBack: () -> Unit, onLogin: () -> Unit, viewModel:
     val location = rememberLocationAccess()
     val bluetooth = rememberBluetoothPermission(viewModel, settings.enabled)
 
-    SettingsPage(stringResource(R.string.settings_cat_car), onBack) {
+    SettingsPageScaffold(stringResource(R.string.settings_cat_car), onBack) {
         Section(stringResource(R.string.sec_account)) {
             Text(settings.accountEmail ?: stringResource(R.string.set_not_signed_in), style = PorcelainText.body)
             // Tie the buttons to the same signal as the email above so they never disagree.

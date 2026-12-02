@@ -39,7 +39,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel)
         }
     }
 
-    SettingsPage(stringResource(R.string.settings_cat_notifications), onBack) {
+    SettingsPageScaffold(stringResource(R.string.settings_cat_notifications), onBack) {
         Section(stringResource(R.string.sec_notification)) {
             RowToggle(
                 title = stringResource(R.string.set_pin_title),
