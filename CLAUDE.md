@@ -340,12 +340,17 @@ Read `design/README.md` before any UI, theme, icon, copy or notification work.
 ## 7b. CI (`.github/workflows/`)
 - `ci.yml` — `guard` (required docs incl. this file with a Changelog, ≥ 40 lines; no committed
   secrets; secret-pattern scan + best-effort gitleaks) and `android` (wrapper validation, JDK 17,
-  platform 37.0 + build-tools 36.0.0, unit tests, lint, assembleDebug).
+  platform 37.1 + build-tools 36.0.0, unit tests, lint, assembleDebug).
 - `release.yml` — on `v*` tags: builds the release APK, notes from `CHANGELOG.md`, publishes a
   GitHub Release (signed if the `RELEASE_*` secrets exist).
 
 ## 8. Open TODOs / known gaps
-**Where we left off (2026-12-02):** **v0.8.0 is prepared** (`claude/release-0.8.0`: versionCode 8,
+**Where we left off (2026-12-02):** **v0.9.0 is prepared** (`claude/release-0.9.0`: versionCode 9,
+changelog dated 2026-12-02) with #51 (Demo-mode mode strip, NavRow, stale comment), #52 (security-crypto
+migration removed; old file and key deleted unread) and the build bumps #54–#58 (Ktor, KSP, Gradle,
+AGP, Compose BOM 2026.11.01 with compileSdk 37.1). Not Pixel-checked; emulator only. Next after the
+release: install 0.9.0 over 0.8.0 on the Pixel (the old `autolock_secure` file is deleted on first open).
+**Earlier (2026-12-02):** **v0.8.0 is prepared** (`claude/release-0.8.0`: versionCode 8,
 changelog dated 2026-12-02) with #49 (UI refresh 4: Settings overview, four category pages, More
 group; summaries capped at 35 characters). #49 passed its Pixel check on a debug build 2026-12-02
 (signed in, Armed, font 1.15×: one-line summaries, Check sign-in toast once, one `vehicles` call
@@ -824,3 +829,7 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   Material 3 1.5 dropped the `Slider(value, …, thumb, track)` overload: `PgSlider` now builds a
   `SliderState` (remembered per steps + range, value copied in on each composition, drags still
   report through `onValueChange`) and draws its track from `coercedValueAsFraction`. Look unchanged.
+- 0.9.0 (2026-12-02) — Release of #51, #52 and the build bumps #54–#58. Minor bump: an update
+  straight from 0.2.0 now signs in again. versionCode 8 → 9. `## [Unreleased]` rolled into
+  `## [0.9.0]`; start a new `## [Unreleased]` heading with the next user-facing change. Not
+  Pixel-checked before release (unit tests, lint and an emulator slider check only).
