@@ -49,6 +49,31 @@
 
 <!-- Hero -->
 <section class="intro" id="top">
+  <svg class="facets" viewBox="0 0 1600 900" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="fU" gradientUnits="userSpaceOnUse" x1="420" y1="900" x2="1600" y2="160">
+        <stop offset="0" style="stop-color:var(--facet-u1)"/>
+        <stop offset="1" style="stop-color:var(--facet-u2)"/>
+      </linearGradient>
+      <linearGradient id="fL" gradientUnits="userSpaceOnUse" x1="700" y1="900" x2="1600" y2="380">
+        <stop offset="0" style="stop-color:var(--facet-l0)"/>
+        <stop offset=".35" style="stop-color:var(--facet-l1)"/>
+        <stop offset="1" style="stop-color:var(--facet-l2)"/>
+      </linearGradient>
+      <linearGradient id="fR" gradientUnits="userSpaceOnUse" x1="980" y1="900" x2="1600" y2="760">
+        <stop offset="0" style="stop-color:var(--facet-r1)"/>
+        <stop offset="1" style="stop-color:var(--facet-r2)"/>
+      </linearGradient>
+    </defs>
+    <!-- Body panels: upper door, lit lower facet below the crease, shaded rocker corner -->
+    <polygon fill="url(#fU)" points="1600,105 1600,360 560,900 270,900"/>
+    <polygon fill="url(#fL)" points="1600,360 1600,410 910,900 560,900"/>
+    <polygon fill="url(#fR)" points="1600,410 1600,900 910,900"/>
+    <line class="edge" x1="1600" y1="105" x2="270" y2="900"/>
+    <line class="edge soft" x1="1600" y1="410" x2="910" y2="900"/>
+    <line class="crease" x1="1600" y1="360" x2="560" y2="900"/>
+    <line class="glint" x1="560" y1="900" x2="1600" y2="360"/>
+  </svg>
   <div class="wrap">
     <div class="hero-copy">
       <p class="eyebrow">For the Hyundai Ioniq 5 · BlueLink (US) · Android</p>
@@ -70,6 +95,15 @@
   </div>
 </section>
 
+<!-- Front fascia: parametric pixel lamps joined by a dark band under the clamshell seam -->
+<div class="fascia" aria-hidden="true">
+  <div class="wrap">
+    <span class="lamp"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="amber"></i></span>
+    <span class="band"></span>
+    <span class="lamp"><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="amber"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span>
+  </div>
+</div>
+
 <!-- How it works -->
 <section id="how">
   <div class="wrap">
@@ -80,31 +114,31 @@
     </div>
     <ol class="steps">
       <li class="panel md"><div class="in">
-        <span class="num">01 · Trigger</span>
+        <div class="step-top"><span class="num">01 · Trigger</span><span class="seg" aria-hidden="true"><i class="on lead"></i><i></i><i></i><i></i><i></i></span></div>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg>
         <h3 class="h-3">You leave the car</h3>
         <p>Your phone disconnects from the car's Bluetooth, and a check starts.</p>
       </div></li>
       <li class="panel md"><div class="in">
-        <span class="num">02 · Confirm</span>
+        <div class="step-top"><span class="num">02 · Confirm</span><span class="seg" aria-hidden="true"><i class="on"></i><i class="on lead"></i><i></i><i></i><i></i></span></div>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="4" y="16" width="4" height="4"/><rect x="16" y="4" width="4" height="4"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/></svg>
         <h3 class="h-3">It makes sure you walked away</h3>
         <p>Walking detection or a geofence (50–250 ft) confirms you really left, so it never locks with your phone still inside. Either one is enough.</p>
       </div></li>
       <li class="panel md"><div class="in">
-        <span class="num">03 · Grace</span>
+        <div class="step-top"><span class="num">03 · Grace</span><span class="seg" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on lead"></i><i></i><i></i></span></div>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><path d="M12 7v5l3 3"/></svg>
         <h3 class="h-3">A short countdown</h3>
         <p>You can cancel it from the notification if you're coming right back.</p>
       </div></li>
       <li class="panel md"><div class="in">
-        <span class="num">04 · Verify</span>
+        <div class="step-top"><span class="num">04 · Verify</span><span class="seg" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on lead"></i><i></i></span></div>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M3 17v-5l2.5-5h13l2.5 5v5H3zM3 12h18M6 17v2M18 17v2M6.5 14.5h2M15.5 14.5h2"/></svg>
         <h3 class="h-3">It checks the car</h3>
         <p>It goes on only if the status is recent, the car is unlocked, the engine is off and, by default, no door or window is open. If Hyundai's saved status is old, it asks the car directly.</p>
       </div></li>
       <li class="panel md"><div class="in">
-        <span class="num">05 · Lock</span>
+        <div class="step-top"><span class="num">05 · Lock</span><span class="seg" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on lead"></i></span></div>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/></svg>
         <h3 class="h-3">Lock, then confirm</h3>
         <p>It sends the BlueLink lock command and waits for the car to confirm it.</p>
@@ -113,7 +147,7 @@
 
     <div class="panel hero callout">
       <div class="in">
-        <span class="px" aria-hidden="true"><i class="amber"></i><i></i><i></i></span>
+        <span class="px" aria-hidden="true"><i class="amber"></i><i></i><i></i><i></i><i></i></span>
         <div>
           <p class="eyebrow">No silent failures</p>
           <p>If BlueLink can't be reached, you're signed out, or the lock is rejected, you get a notification saying the car was not locked.</p>
@@ -129,7 +163,7 @@
     <div class="sec-head">
       <p class="eyebrow">Safety first</p>
       <h2 class="h-lg">It starts in Dry run. You decide when it's real.</h2>
-      <p class="lead">A new install never sends a real lock. Watch it work first, and switch to Armed when you trust it.</p>
+      <p class="lead">A new install never sends a real lock. Dry run shows you how it works, step by step, up to the moment it would lock. Switch to Armed when you're ready for it to lock your car.</p>
     </div>
     <div class="split">
       <div class="split-main">
@@ -144,8 +178,8 @@
         <div class="two">
           <div class="panel md feature"><div class="in">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/></svg>
-            <h3 class="h-3">It only ever locks on its own</h3>
-            <p>LEAVE/LOCK never unlocks automatically. Unlock is a button you press yourself, and it asks for your BlueLink PIN every time.</p>
+            <h3 class="h-3">It never unlocks on its own</h3>
+            <p>The only thing LEAVE/LOCK does by itself is lock. You can also lock or unlock the car yourself with the Lock and Unlock buttons in the app, and both ask for your BlueLink PIN first.</p>
           </div></div>
           <div class="panel md feature"><div class="in">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17v.5"/></svg>
@@ -178,8 +212,8 @@
           </div></div>
           <div class="panel md feature"><div class="in">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></svg>
-            <h3 class="h-3">Lock from the home screen</h3>
-            <p>A widget shows the car's state and locks it in one tap. Unlocking from the widget still asks for your PIN in the app.</p>
+            <h3 class="h-3">Optional home screen widget</h3>
+            <p>If you like, add the LEAVE/LOCK widget to your phone's home screen. It shows whether the car is locked and can lock it in one tap. Unlocking from the widget opens the app and asks for your PIN.</p>
           </div></div>
           <div class="panel md feature"><div class="in">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><rect x="10" y="8" width="4" height="4"/></svg>
@@ -205,7 +239,7 @@
     <ul class="ticks">
       <li><span>No analytics, no ads, no third-party servers. The only network calls go to Hyundai's BlueLink service (<code>api.telematics.hyundaiusa.com</code>).</span></li>
       <li><span>Your BlueLink email, password and PIN are stored encrypted on the phone (AES-256-GCM, with the key held in the Android Keystore). They are never logged, never backed up, and only ever sent to Hyundai.</span></li>
-      <li><span>The password is kept because Hyundai's US sign-ins expire after about 30 minutes, and renewing them needs it.</span></li>
+      <li><span>The password is kept because Hyundai's US sign-ins expire after a short time, and renewing them needs it.</span></li>
       <li><span>Unencrypted traffic is blocked, and the sign-in screen blocks screenshots.</span></li>
       <li><span>The code is open under the MIT licence, so anyone can check all of this.</span></li>
     </ul>
@@ -245,15 +279,16 @@
     <div>
       <div class="sec-head">
         <p class="eyebrow">Get started</p>
-        <h2 class="h-lg">Install and try it safely</h2>
+        <h2 class="h-lg">Install and set it up</h2>
       </div>
       <ol>
-        <li><span>Download the APK from <a href="https://github.com/gthibo/Leave-N-Lock/releases/latest">GitHub Releases</a> and install it.</span></li>
+        <li><span>On your phone, download the APK (the file ending in <code>.apk</code>) from <a href="https://github.com/gthibo/Leave-N-Lock/releases/latest">GitHub Releases</a>.</span></li>
+        <li><span>Open the downloaded file. Android will ask whether your browser (or file app) may install unknown apps: allow it for that app, then tap <strong>Install</strong>. Google Play Protect may warn that it doesn't recognise the app, because it isn't from the Play Store; you can choose to install anyway. You can turn the unknown-apps permission back off afterwards.</span></li>
         <li><span>Allow the permissions it asks for: nearby devices (Bluetooth), notifications, location and physical activity.</span></li>
         <li><span>Sign in with your BlueLink (US) email, password and PIN, or turn on <strong>Demo mode</strong> to look around first.</span></li>
         <li><span>Pick your car, then pick its Bluetooth connection in Settings.</span></li>
         <li><span>Leave <strong>Dry run</strong> on and tap <strong>Simulate leaving</strong> to watch the whole flow. Then do a real walk-away test or two, still in Dry run.</span></li>
-        <li><span>When you trust it, switch to <strong>Armed</strong>.</span></li>
+        <li><span>When you're ready for it to lock your car, switch to <strong>Armed</strong>.</span></li>
         <li><span>Allow location all the time and turn off battery optimisation for LEAVE/LOCK, or Android may stop it in the background.</span></li>
       </ol>
     </div>
@@ -275,6 +310,7 @@
 
 <footer class="site-foot">
   <div class="wrap">
+    <div class="garnish" aria-hidden="true"></div>
     <div class="cols">
       <div>
         <h2>Unofficial</h2>
@@ -298,9 +334,54 @@
     </div>
     <div class="legal">
       <p>“Hyundai”, “Ioniq” and “BlueLink” are trademarks of their owners and are used here only to describe compatibility.</p>
-      <p>MIT licence. Original copyright © 2026 Vel-San; modifications © 2026 gthibo. This site has no cookies or tracking.</p>
+      <p>© 2026 Greg Thibodeaux. This site has no cookies or tracking.</p>
     </div>
   </div>
 </footer>
+<script>
+  /* Scroll-linked lights and sheen. Skipped for reduced motion, which leaves everything lit and still. */
+  (function () {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    document.documentElement.classList.add("motion");
+    function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+    function prog(el, start, span) {
+      var vh = window.innerHeight;
+      return clamp((vh * start - el.getBoundingClientRect().top) / (vh * span));
+    }
+    var fascia = document.querySelector(".fascia");
+    var foot = document.querySelector(".site-foot");
+    var garnish = document.querySelector(".garnish");
+    var lampCells = [];
+    document.querySelectorAll(".fascia .lamp").forEach(function (lamp, side) {
+      Array.prototype.forEach.call(lamp.children, function (cell, k) {
+        var col = k % 6, row = Math.floor(k / 6), fromOuter = side === 0 ? col : 5 - col;
+        lampCells.push({ el: cell, at: (fromOuter * 2 + row + 1) / 13 });
+      });
+    });
+    var steps = Array.prototype.map.call(document.querySelectorAll(".steps > li"), function (li) {
+      return { li: li, cells: li.querySelectorAll(".seg i.on") };
+    });
+    function update() {
+      ticking = false;
+      if (fascia) {
+        var p = prog(fascia, 0.95, 0.5);
+        lampCells.forEach(function (c) { c.el.classList.toggle("off", p < c.at); });
+        fascia.classList.toggle("full", p >= 0.93);
+        fascia.style.setProperty("--p", p);
+        fascia.style.setProperty("--seam-o", Math.sin(Math.PI * p).toFixed(3));
+      }
+      steps.forEach(function (s) {
+        var p = prog(s.li, 0.95, 0.45), n = s.cells.length;
+        Array.prototype.forEach.call(s.cells, function (c, k) { c.classList.toggle("off", p < (k + 1) / (n + 0.5)); });
+      });
+      if (garnish && foot) garnish.style.setProperty("--garnish-x", (100 - prog(foot, 1, 0.6) * 100) + "%");
+    }
+    var ticking = false;
+    function onScroll() { if (!ticking) { ticking = true; window.requestAnimationFrame(update); } }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    update();
+  })();
+</script>
 </body>
 </html>
