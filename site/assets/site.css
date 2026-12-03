@@ -68,8 +68,8 @@ h1, h2, h3, p, ul, ol, dl { margin: 0; }
 .panel.slab > .in { background: var(--graphite); color: var(--on-graphite); }
 
 /* Pixel lamps */
-.px { display: inline-grid; grid-auto-flow: column; gap: var(--pixel-gap); }
-.px i { width: var(--pixel); height: var(--pixel); background: var(--teal-deep-raised); display: block; }
+.px { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 6px; gap: var(--pixel-gap); justify-self: start; }
+.px i { width: 6px; height: 6px; background: color-mix(in srgb, var(--on-teal-deep-muted) 40%, transparent); display: block; }
 .px i.on { background: var(--mint); }
 .px i.amber { background: var(--signal); }
 .slab .px i { background: var(--silver); opacity: .35; }
@@ -183,3 +183,120 @@ code { font: var(--text-data); background: var(--surface-sunken); padding: 1px 5
 .split-main .two { margin-top: 0; }
 .stack { display: grid; gap: var(--grid-gutter); }
 @media (max-width: 899px) { .split { grid-template-columns: 1fr; } .split .phone { width: min(100%, 300px); } }
+
+/* ---------------------------------------------------------------------------
+   Ioniq 5 exterior cues (2026-12-02). Flat planes, hairline creases and square
+   pixels only: no gradients, glows or animation, per Porcelain Grid.
+   ------------------------------------------------------------------------- */
+
+/* Z-line door creases: two flat facets behind the hero, split by hairlines. */
+.intro { position: relative; overflow: hidden; }
+.intro .wrap { position: relative; z-index: 1; }
+.facets { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.facets .edge { stroke: var(--facet-edge); stroke-width: 1.5; stroke-opacity: .75; }
+.facets .edge.soft { stroke-opacity: .35; }
+.facets .crease { stroke: var(--facet-crease); stroke-width: 5; stroke-linecap: square; }
+@media (max-width: 899px) { .facets { opacity: .6; } }
+
+/* One-time glint along the crease on page load (approved exception). The crease is 1172 units long. */
+.facets .glint {
+  stroke: #ffffff; stroke-width: 2.5; stroke-linecap: round;
+  stroke-dasharray: 150 2600; stroke-dashoffset: 150; opacity: 0;
+  filter: drop-shadow(0 0 3px rgba(255,255,255,.9));
+  animation: ll-glint 950ms cubic-bezier(.45, 0, .2, 1) 550ms 1 both;
+}
+@keyframes ll-glint {
+  0%   { stroke-dashoffset: 150; opacity: 0; }
+  12%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { stroke-dashoffset: -1180; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .facets .glint { display: none; } }
+
+/* Panel tones, lit from the lower left like a body side in low sun. */
+:root, [data-theme="light"] {
+  --facet-u1: #d3d8d8; --facet-u2: #f1f2f0;
+  --facet-l0: #f3f4f3; --facet-l1: #ffffff; --facet-l2: #cdd2d3;
+  --facet-r1: #ccd1d2; --facet-r2: #dde1e1;
+  --facet-crease: #2e3337; --facet-edge: #ffffff;
+}
+[data-theme="dark"] {
+  --facet-u1: #212528; --facet-u2: #404548;
+  --facet-l0: #555a5d; --facet-l1: #6b7073; --facet-l2: #2f3336;
+  --facet-r1: #3a3e41; --facet-r2: #1c1f21;
+  --facet-crease: #050607; --facet-edge: #7d8589;
+}
+
+/* Front fascia: two parametric pixel lamps joined by a dark band, under a clamshell seam. */
+.fascia { position: relative; padding: var(--space-5) 0 var(--space-6); overflow-x: clip; }
+.fascia::before { content: ""; position: absolute; left: 0; right: 0; top: 0; border-top: var(--stroke-hairline) solid var(--line-strong); }
+.fascia + section { border-top: 0; }
+.fascia .wrap { display: flex; align-items: center; }
+.lamp { display: grid; grid-template-columns: repeat(6, var(--pixel)); gap: var(--pixel-gap); padding: 6px; background: var(--graphite); flex: none; }
+.lamp i { width: var(--pixel); height: var(--pixel); background: var(--silver); opacity: .35; }
+.lamp i.on { background: var(--on-graphite); opacity: 1; }
+.lamp i.amber { background: var(--signal); opacity: 1; }
+.fascia .band { flex: 1; height: 8px; background: var(--graphite); }
+@media (max-width: 599px) { .lamp { grid-template-columns: repeat(6, 6px); } .lamp i { width: 6px; height: 6px; } }
+
+/* Step meters: one segment lights per step, like the charge-port pixel gauge. */
+.step-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.seg { display: inline-grid; grid-auto-flow: column; gap: var(--pixel-gap); }
+.seg i { width: 6px; height: 6px; background: var(--surface-sunken); }
+.seg i.on { background: var(--teal); }
+
+/* Rocker garnish: the ribbed satin strip along the lower doors, angled at its leading edge. */
+.site-foot .garnish {
+  position: relative; height: 14px; width: min(46%, 520px); margin: 0 0 var(--space-6) auto;
+  background: var(--silver); clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%);
+}
+.site-foot .garnish::before, .site-foot .garnish::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 1px; background: var(--graphite); opacity: .55;
+}
+.site-foot .garnish::before { top: 4px; }
+.site-foot .garnish::after { top: 9px; }
+@media (max-width: 599px) { .site-foot .garnish { width: 70%; } }
+
+/* ---------------------------------------------------------------------------
+   Approved website exceptions (2026-12-02): light, sheen and one-time motion,
+   used sparingly to hint at the real car. Reduced motion shows the end state.
+   ------------------------------------------------------------------------- */
+
+/* Lit lamp pixels get a soft halo; stronger at night. */
+.lamp i.on { box-shadow: 0 0 5px color-mix(in srgb, var(--on-graphite) 40%, transparent); }
+.lamp i.amber { box-shadow: 0 0 6px color-mix(in srgb, var(--signal) 65%, transparent); }
+[data-theme="dark"] .lamp i.on { box-shadow: 0 0 9px color-mix(in srgb, var(--on-graphite) 55%, transparent); }
+[data-theme="dark"] .lamp i.amber { box-shadow: 0 0 10px color-mix(in srgb, var(--signal) 75%, transparent); }
+
+/* Satin metal on the rocker garnish, with a highlight that slides as the footer scrolls in. */
+.site-foot .garnish {
+  background-image:
+    linear-gradient(100deg, transparent 42%, rgba(255,255,255,.85) 50%, transparent 58%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--silver) 50%, #ffffff) 0%,
+      var(--silver) 45%,
+      color-mix(in srgb, var(--silver) 65%, #000000) 100%);
+  background-size: 300% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  background-position: var(--garnish-x, 60%) 0, 0 0;
+}
+
+/* Scroll-linked lights. The script marks unlit cells .off and sets --p on the fascia;
+   with reduced motion it doesn't run and everything shows lit. */
+.lamp i, .seg i { transition: background-color 120ms linear, opacity 120ms linear, box-shadow 160ms linear; }
+.motion .fascia.full .lamp i.amber { animation: ll-turn 900ms steps(1, end) 150ms 3 both; }
+@keyframes ll-turn { 0% { opacity: 1; } 55% { opacity: .15; box-shadow: none; } }
+
+/* A highlight rides along the clamshell seam as the fascia scrolls through. */
+.fascia::after {
+  content: ""; position: absolute; top: -1px; width: 180px; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--on-graphite), transparent);
+  opacity: var(--seam-o, 0);
+  left: calc(var(--p, 0) * (100% - 180px));
+}
+
+.seg i.lead { box-shadow: 0 0 4px color-mix(in srgb, var(--teal) 50%, transparent); }
+
+/* Unlit states (kept last so they win). */
+.fascia .lamp i.off { background: var(--silver); opacity: .35; box-shadow: none; }
+.steps .seg i.off { background: var(--surface-sunken); box-shadow: none; }

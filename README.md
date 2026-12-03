@@ -48,7 +48,15 @@ LEAVE/LOCK only ever sends **lock** automatically. Unlock is a manual button tha
 your BlueLink PIN.
 
 ## Install
-Grab the APK from [Releases](../../releases), or build it yourself (below). Android 8.0+.
+Android 8.0+. The app isn't on Google Play, so it's installed from an APK file:
+1. On your phone, download the `.apk` file from the latest [Release](../../releases/latest).
+2. Open it. Android will ask whether your browser (or file app) may install unknown apps:
+   allow it for that app, then tap **Install**.
+3. Google Play Protect may warn that it doesn't recognise the app, because it isn't from the
+   Play Store. You can choose to install anyway.
+4. You can turn the unknown-apps permission back off afterwards.
+
+Or build it yourself (below).
 
 ## First launch
 1. Grant the permissions it asks for (Bluetooth, location, activity, notifications).
@@ -58,7 +66,7 @@ Grab the APK from [Releases](../../releases), or build it yourself (below). Andr
 4. **Settings → Car & account → Car Bluetooth:** pick the paired device that is your car.
 5. Leave **Dry run** on and tap **Simulate leaving** on the Home screen to watch the full flow.
    Then do a real walk-away test or two, still in Dry run.
-6. When you trust it, switch to **Armed**.
+6. When you're ready for it to lock your car, switch to **Armed**.
 7. Allow background location and turn off battery optimization for LEAVE/LOCK
    (Settings → App → Keep LEAVE/LOCK running), or Android may stop it in the background.
 
@@ -66,7 +74,7 @@ Grab the APK from [Releases](../../releases), or build it yourself (below). Andr
 - Your BlueLink email, password and PIN are stored **encrypted on the phone**
   (AES-256-GCM with a key held in the Android Keystore, StrongBox when available). They
   are never logged, never backed up (`allowBackup=false`), and only ever sent to Hyundai.
-  The password is kept because Hyundai's US sessions expire after about 30 minutes and
+  The password is kept because Hyundai's US sessions expire after a short time and
   renewing them needs it.
 - No analytics, no ads, no third-party servers. The only network calls go to
   `api.telematics.hyundaiusa.com`.
