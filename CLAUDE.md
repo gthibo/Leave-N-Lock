@@ -216,6 +216,9 @@ Host `https://api.telematics.hyundaiusa.com`. Verified against `hyundai_kia_conn
   The widget's "Unlock…" (shown only when `StatusCache` says LOCKED) never unlocks itself: it
   launches `MainActivity.ACTION_CONFIRM_UNLOCK`, which only opens Home's unlock dialog; the
   unlock goes through `HomeViewModel.manualUnlock` (Armed mode, PIN, sign-in). Keep it that way.
+  Home's Lock is one tap (no dialog, no PIN), like the widget and auto-lock; only Unlock opens the
+  PIN dialog (pure `domain/pinRefused`: wrong PIN refuses UNLOCK only). Never remove the PIN from
+  unlock.
   Home's Lock/Unlock (`HomeViewModel.runManual`; labels and enabled state from pure
   `ui/home/manualButtons()`: Lock is never disabled by the status, Unlock is `DangerOutline`) log every outcome to `ActivityLog`, sent or
   refused (dry run, wrong PIN, no vehicle, session expired), and play no sound: sounds stay
@@ -345,7 +348,16 @@ Read `design/README.md` before any UI, theme, icon, copy or notification work.
   GitHub Release (signed if the `RELEASE_*` secrets exist).
 
 ## 8. Open TODOs / known gaps
-**Where we left off (2026-12-02):** **v0.9.0 is prepared** (`claude/release-0.9.0`: versionCode 9,
+**Where we left off (2026-12-12):** v0.9.0 is released (#59, tag `v0.9.0`) and **installed on
+the Pixel**. The maintainer confirmed (2026-12-12, run earlier, dates not recorded) that two
+older car checks passed: #43's Home Lock/Unlock check (locked-fresh, stale, unlocked, in flight)
+and the live verify read (`refresh: true`) on the real Ioniq 5. The site work since (#60, #61)
+and the AGENTS.md pointer (#62) are merged. **Open PR:** `claude/home-lock-one-tap` (Home's Lock
+is one tap, no PIN, like the widget; Unlock keeps its PIN; see 9). **Next:** the open Dependabot
+PRs (androidx group, KSP 2.3.15, Hilt 2.61, MockK 1.14.13, Ktor group) one at a time, then a
+release with all of it, then one Pixel/car check of the new Lock. After the release, fix the
+leavelock.app line that says both Home buttons ask for the PIN (`site/index.html`, "Safety modes").
+**Earlier (2026-12-02):** **v0.9.0 is prepared** (`claude/release-0.9.0`: versionCode 9,
 changelog dated 2026-12-02) with #51 (Demo-mode mode strip, NavRow, stale comment), #52 (security-crypto
 migration removed; old file and key deleted unread) and the build bumps #54–#58 (Ktor, KSP, Gradle,
 AGP, Compose BOM 2026.11.01 with compileSdk 37.1). Not Pixel-checked; emulator only. Next after the
@@ -427,9 +439,9 @@ Merged before its full car test at the maintainer's call; the maintainer then co
 Ideas not started yet, in priority order: US diagnostics export with redaction; Stats "Session
 expires" row; car-reported location. New work goes on its own branch cut from `main`.
 - Only tested on an Ioniq 5. Gather compatibility reports for other US Hyundais.
-- The live verify read (`refresh: true`) is built from the reference libraries and mock-tested
-  only. In the 2026-11-06 car test the cached reads always confirmed first, so it hasn't run
-  against a real Ioniq 5 yet (reply shape, timing, `dateTime` freshness).
+- The live verify read (`refresh: true`) has now run against the real Ioniq 5 (maintainer,
+  confirmed 2026-12-12; date of the run not recorded). In the 2026-11-06 car test the cached
+  reads always confirmed first.
 - **Shelved (2026-11-06): US refresh-token grant.** Not worth it: still one call per ~30 min
   (no felt speed-up); the password must stay saved as the fallback, so on-phone exposure is
   unchanged (it only crosses HTTPS less often); and the references disagree on the call
@@ -833,3 +845,12 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   straight from 0.2.0 now signs in again. versionCode 8 → 9. `## [Unreleased]` rolled into
   `## [0.9.0]`; start a new `## [Unreleased]` heading with the next user-facing change. Not
   Pixel-checked before release (unit tests, lint and an emulator slider check only).
+- 2026-12-12 — Home's Lock is one tap (`claude/home-lock-one-tap`). The maintainer found the
+  widget's Lock needed no PIN while Home's did; the PIN check only compared the typed PIN to the
+  saved one (the app sends the saved PIN to Hyundai itself), so it added no security to the safe
+  direction. Home's Lock button now calls `manualLock()` directly; the dialog is `UnlockDialog`
+  (Unlock only); the three `home_lock_dialog_*` strings are gone. The rule is the pure
+  `pinRefused(command, storedPin, enteredPin)` in `domain/ManualCommandLog.kt`
+  (`ManualPinRuleTest`, 3 tests). Dry run, Armed, sign-in and in-flight checks are unchanged.
+  366 tests, lint 0 errors. Windows note: when the recipe still fails with "Unable to delete
+  directory" under app\build, delete the whole app\build folder and rerun.

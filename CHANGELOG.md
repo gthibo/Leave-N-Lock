@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- **Lock on Home is now one tap.** It no longer asks for your BlueLink PIN or to confirm, the same
+  as the widget and the notification's Lock now. Unlock still asks for your PIN.
+
 ## [0.9.0] - 2026-12-02
 
 - **Updating straight from 0.2.0 now asks you to sign in again.** Versions 0.3.0 to 0.8.0 moved

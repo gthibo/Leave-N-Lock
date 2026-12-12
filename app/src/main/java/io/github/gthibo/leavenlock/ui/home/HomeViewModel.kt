@@ -20,6 +20,7 @@ import io.github.gthibo.leavenlock.domain.ManualStatusRead
 import io.github.gthibo.leavenlock.R
 import io.github.gthibo.leavenlock.domain.ManualOutcome
 import io.github.gthibo.leavenlock.domain.manualCommandLogLine
+import io.github.gthibo.leavenlock.domain.pinRefused
 import io.github.gthibo.leavenlock.domain.StatusSummary
 import io.github.gthibo.leavenlock.service.AutoLockService
 import io.github.gthibo.leavenlock.service.canWatch
@@ -122,7 +123,7 @@ class HomeViewModel @Inject constructor(
 
     fun cancel() = controller.cancel()
 
-    /** Whether a BlueLink PIN is stored, so the UI knows to ask for it before a manual lock. */
+    /** Whether a BlueLink PIN is stored, so the UI knows to ask for it before a manual unlock. */
     fun hasPin(): Boolean = secureStore.loadPin() != null
 
     private val _lockResult = MutableStateFlow<String?>(null)
@@ -134,8 +135,8 @@ class HomeViewModel @Inject constructor(
     private val _commandInFlight = MutableStateFlow<ManualCommand?>(null)
     val commandInFlight: StateFlow<ManualCommand?> = _commandInFlight
 
-    /** Manually lock now — gated by the BlueLink PIN when one is stored. */
-    fun manualLock(pin: String?) = runManual(ManualCommand.LOCK, pin)
+    /** Manually lock now: one tap, no PIN (like the widget and auto-lock). */
+    fun manualLock() = runManual(ManualCommand.LOCK, pin = null)
 
     /** Manually unlock now — gated by the BlueLink PIN when one is stored. */
     fun manualUnlock(pin: String?) = runManual(ManualCommand.UNLOCK, pin)
@@ -168,8 +169,7 @@ class HomeViewModel @Inject constructor(
             finish(ManualOutcome.DryRun, "Dry run — no ${command.noun} command sent.")
             return
         }
-        val stored = secureStore.loadPin()
-        if (stored != null && pin != stored) {
+        if (pinRefused(command, secureStore.loadPin(), pin)) {
             finish(ManualOutcome.WrongPin, "Incorrect PIN.")
             return
         }

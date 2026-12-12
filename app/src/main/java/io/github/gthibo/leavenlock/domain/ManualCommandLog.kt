@@ -8,6 +8,14 @@ enum class ManualCommand(val noun: String, val pastTense: String) {
     UNLOCK("unlock", "Unlocked"),
 }
 
+/**
+ * Whether a manual command is refused for a wrong PIN. Only unlock asks for the PIN: Lock is one
+ * tap on Home, the widget and the notification, the same as auto-lock (the app sends the saved
+ * PIN to Hyundai itself). No PIN saved means there is nothing to check against.
+ */
+fun pinRefused(command: ManualCommand, storedPin: String?, enteredPin: String?): Boolean =
+    command == ManualCommand.UNLOCK && storedPin != null && enteredPin != storedPin
+
 /** How a manual lock/unlock ended: refused before sending, or Hyundai's answer. */
 sealed interface ManualOutcome {
     data object DryRun : ManualOutcome
