@@ -348,7 +348,19 @@ Read `design/README.md` before any UI, theme, icon, copy or notification work.
   GitHub Release (signed if the `RELEASE_*` secrets exist).
 
 ## 8. Open TODOs / known gaps
-**Where we left off (2026-12-12):** v0.9.0 is released (#59, tag `v0.9.0`) and **installed on
+**Where we left off (2026-12-12, later):** #68 (Home's Lock is one tap) is merged. Dependabot #65
+(MockK 1.14.13), #67 (KSP 2.3.15), #63 (Compose BOM 2026.12.00) and #66 (Hilt 2.61) are merged one
+at a time, each tested on top of the newest `main` (366 tests green each time). **On hold: #64
+(Kotlin 2.4.21 → 2.5.0; left open).** Two blockers: (1) Kotlin 2.5 makes `return` inside an
+expression-body function with no declared type an error: `AutoLockController.runEvaluation` needs
+`: Unit` before `= mutex.withLock {` (same behaviour). (2) Hilt 2.61, the newest as of 2026-12-12,
+can't read Kotlin 2.5 class metadata (`hiltJavaCompileDebug`: "maximum supported version is
+2.4.0"); Hilt ships its own shaded copy of the metadata reader, so it can't be bumped from our
+side. Retry #64 when a Hilt release supports Kotlin 2.5, with the `: Unit` fix in the same change.
+**Next:** a release with #63, #65–#68, then one Pixel/car check of the new Lock plus a quick look
+at every screen (Compose BOM bump; unit tests don't check looks). After the release, fix the
+leavelock.app line that says both Home buttons ask for the PIN (`site/index.html`, "Safety modes").
+**Earlier (2026-12-12):** v0.9.0 is released (#59, tag `v0.9.0`) and **installed on
 the Pixel**. The maintainer confirmed (2026-12-12, run earlier, dates not recorded) that two
 older car checks passed: #43's Home Lock/Unlock check (locked-fresh, stale, unlocked, in flight)
 and the live verify read (`refresh: true`) on the real Ioniq 5. The site work since (#60, #61)
@@ -854,3 +866,5 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   (`ManualPinRuleTest`, 3 tests). Dry run, Armed, sign-in and in-flight checks are unchanged.
   366 tests, lint 0 errors. Windows note: when the recipe still fails with "Unable to delete
   directory" under app\build, delete the whole app\build folder and rerun.
+- 2026-12-12 — Dependabot #65 (MockK 1.14.13), #67 (KSP 2.3.15), #63 (Compose BOM 2026.12.00)
+  and #66 (Hilt 2.61) merged, 366 tests green after each. #64 (Kotlin 2.5.0) on hold, see 8.
