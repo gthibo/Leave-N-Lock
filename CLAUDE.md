@@ -348,9 +348,9 @@ Read `design/README.md` before any UI, theme, icon, copy or notification work.
   GitHub Release (signed if the `RELEASE_*` secrets exist).
 
 ## 8. Open TODOs / known gaps
-**Where we left off (2026-12-12, release):** **v0.10.0 is prepared** (`claude/release-0.10.0`:
-versionCode 10, changelog dated 2026-12-12) with #68 and the Dependabot merges below. Next: tag
-`v0.10.0` on the merge commit, install over 0.9.0 on the Pixel, then the Pixel/car check below.
+**Where we left off (2026-12-12, release):** **v0.10.0 is released** (#70, tag `v0.10.0`, signed APK
+`leave-n-lock-0.10.0.apk` on the GitHub Release) with #68 and the Dependabot merges below. Next:
+install 0.10.0 over 0.9.0 on the Pixel, then the Pixel/car check below.
 **Earlier (2026-12-12, later):** #68 (Home's Lock is one tap) is merged. Dependabot #65
 (MockK 1.14.13), #67 (KSP 2.3.15), #63 (Compose BOM 2026.12.00) and #66 (Hilt 2.61) are merged one
 at a time, each tested on top of the newest `main` (366 tests green each time). **On hold: #64
