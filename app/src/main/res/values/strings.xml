@@ -151,9 +151,6 @@
     <string name="home_low_volt_title">12V battery low</string>
     <string name="home_low_volt_body">The 12V battery is at %1$d%%. Drive or charge soon to avoid a no-start.</string>
     <string name="home_low_volt_body_generic">The 12V battery is running low. Drive or charge soon to avoid a no-start.</string>
-    <string name="home_lock_dialog_title">Lock the car now?</string>
-    <string name="home_lock_dialog_pin">Enter your BlueLink PIN to send a real lock command.</string>
-    <string name="home_lock_dialog_plain">This sends a lock command to your car.</string>
     <string name="home_unlock_dialog_title">Unlock the car now?</string>
     <string name="home_unlock_dialog_pin">Enter your BlueLink PIN to send a real unlock command.</string>
     <string name="home_unlock_dialog_plain">This sends an unlock command to your car.</string>

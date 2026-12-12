@@ -117,13 +117,13 @@ fun HomeScreen(
     LaunchedEffect(nearbyMissing, settings.enabled) {
         if (!nearbyMissing && settings.enabled) viewModel.resumeWatching()
     }
-    // null = no dialog; true = lock; false = unlock.
-    var pendingCommand by remember { mutableStateOf<Boolean?>(null) }
+    // Lock is one tap (no dialog, no PIN), like the widget. Only Unlock asks first.
+    var unlockDialogOpen by remember { mutableStateOf(false) }
     // The widget's "Unlock…" lands here: show the same confirmation as "Unlock now". The unlock
     // itself still goes through manualUnlock (PIN, Armed mode, sign-in).
     LaunchedEffect(unlockRequested) {
         if (unlockRequested) {
-            pendingCommand = false
+            unlockDialogOpen = true
             onUnlockRequestHandled()
         }
     }
@@ -139,14 +139,13 @@ fun HomeScreen(
             viewModel.clearNotice()
         }
     }
-    pendingCommand?.let { isLock ->
-        LockCommandDialog(
-            lock = isLock,
+    if (unlockDialogOpen) {
+        UnlockDialog(
             requirePin = viewModel.hasPin(),
-            onDismiss = { pendingCommand = null },
+            onDismiss = { unlockDialogOpen = false },
             onConfirm = { pin ->
-                pendingCommand = null
-                if (isLock) viewModel.manualLock(pin) else viewModel.manualUnlock(pin)
+                unlockDialogOpen = false
+                viewModel.manualUnlock(pin)
             },
         )
     }
@@ -275,7 +274,7 @@ fun HomeScreen(
                                         LockAction.LOCK_AGAIN -> stringResource(R.string.action_lock_again)
                                         LockAction.LOCK_NOW -> stringResource(R.string.action_lock_now)
                                     },
-                                    onClick = { pendingCommand = true },
+                                    onClick = { viewModel.manualLock() },
                                     modifier = Modifier.weight(1f),
                                     // Disabled only while an unlock runs: a muted outline, never
                                     // the near-black filled look.
@@ -294,7 +293,7 @@ fun HomeScreen(
                                     } else {
                                         stringResource(R.string.action_unlock_ellipsis)
                                     },
-                                    onClick = { pendingCommand = false },
+                                    onClick = { unlockDialogOpen = true },
                                     modifier = Modifier.weight(1f),
                                     variant = ButtonVariant.DangerOutline,
                                     icon = R.drawable.ic_pg_unlock,
@@ -316,22 +315,22 @@ fun HomeScreen(
 }
 
 @Composable
-private fun LockCommandDialog(lock: Boolean, requirePin: Boolean, onDismiss: () -> Unit, onConfirm: (String?) -> Unit) {
+private fun UnlockDialog(requirePin: Boolean, onDismiss: () -> Unit, onConfirm: (String?) -> Unit) {
     var pin by remember { mutableStateOf("") }
-    val titleRes = if (lock) R.string.home_lock_dialog_title else R.string.home_unlock_dialog_title
-    val pinBodyRes = if (lock) R.string.home_lock_dialog_pin else R.string.home_unlock_dialog_pin
-    val plainBodyRes = if (lock) R.string.home_lock_dialog_plain else R.string.home_unlock_dialog_plain
-    val actionRes = if (lock) R.string.action_lock_now else R.string.action_unlock_now
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = PorcelainShape.radiusSm,
         containerColor = Porcelain.colors.surfaceRaised,
-        icon = { PgIcon(if (lock) R.drawable.ic_pg_lock else R.drawable.ic_pg_unlock, contentDescription = null, size = 24.dp) },
-        title = { Text(stringResource(titleRes), style = PorcelainText.heading2) },
+        icon = { PgIcon(R.drawable.ic_pg_unlock, contentDescription = null, size = 24.dp) },
+        title = { Text(stringResource(R.string.home_unlock_dialog_title), style = PorcelainText.heading2) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(PorcelainSpace.s3)) {
                 Text(
-                    if (requirePin) stringResource(pinBodyRes) else stringResource(plainBodyRes),
+                    if (requirePin) {
+                        stringResource(R.string.home_unlock_dialog_pin)
+                    } else {
+                        stringResource(R.string.home_unlock_dialog_plain)
+                    },
                     style = PorcelainText.body,
                 )
                 if (requirePin) {
@@ -345,9 +344,9 @@ private fun LockCommandDialog(lock: Boolean, requirePin: Boolean, onDismiss: () 
         },
         confirmButton = {
             PgButton(
-                text = stringResource(actionRes),
+                text = stringResource(R.string.action_unlock_now),
                 onClick = { onConfirm(pin.ifBlank { null }) },
-                variant = if (lock) ButtonVariant.Primary else ButtonVariant.Danger,
+                variant = ButtonVariant.Danger,
                 enabled = !requirePin || pin.length >= 4,
             )
         },
