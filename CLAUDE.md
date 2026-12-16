@@ -352,7 +352,9 @@ Read `design/README.md` before any UI, theme, icon, copy or notification work.
 `leave-n-lock-0.10.0.apk` on the GitHub Release) with #68 and the Dependabot merges below. Installed over
 0.9.0 on the Pixel (`adb install -r`, data kept). **Pixel/car check passed (maintainer,
 2026-12-12):** one-tap Lock on Home, Unlock still asks for the PIN, every screen looks right.
-**Next:** fix the leavelock.app line that says both Home buttons ask for the PIN (Web session).
+The leavelock.app "Safety modes" line is fixed (Lock is one tap, Unlock asks for the PIN; #73,
+deployed 2026-12-12, #74; live page checked 2026-12-15). **Next:** nothing queued. Kotlin 2.5 (#64)
+waits for a Hilt release that supports it (Dependabot will open the Hilt PR; see below).
 **Earlier (2026-12-12, later):** #68 (Home's Lock is one tap) is merged. Dependabot #65
 (MockK 1.14.13), #67 (KSP 2.3.15), #63 (Compose BOM 2026.12.00) and #66 (Hilt 2.61) are merged one
 at a time, each tested on top of the newest `main` (366 tests green each time). **On hold: #64
