@@ -261,6 +261,9 @@ Host `https://api.telematics.hyundaiusa.com`. Verified against `hyundai_kia_conn
   with "@", "://", "url=" or "/ac/v2/" (`safeMetricsDetail`), and saved snapshots get the same
   scrub on load.
 - No secrets in the repo (CI guard blocks keystores, `local.properties`, `.env`, etc.).
+- `docs/THREAT_MODEL.md` is the threat map (what's protected, from whom, what's covered,
+  accepted or open). Update it in the same change when a protection changes or a new way in
+  appears (permission, exported component, network host, stored value).
 
 ## 6. Conventions
 - Pure functions in `domain`; Android/IO at the edges (`data`, `service`, `ui`).
@@ -346,9 +349,17 @@ Read `design/README.md` before any UI, theme, icon, copy or notification work.
   platform 37.1 + build-tools 36.0.0, unit tests, lint, assembleDebug).
 - `release.yml` — on `v*` tags: builds the release APK, notes from `CHANGELOG.md`, publishes a
   GitHub Release (signed if the `RELEASE_*` secrets exist).
+- Before tagging, go through `docs/RELEASE_CHECKLIST.md` and tick it in the release PR.
 
 ## 8. Open TODOs / known gaps
-**Where we left off (2026-12-12, release):** **v0.10.0 is released** (#70, tag `v0.10.0`, signed APK
+**Where we left off (2026-12-20, docs):** Added `docs/THREAT_MODEL.md` (threat map) and
+`docs/RELEASE_CHECKLIST.md` (`claude/threat-map-release-checklist`; docs only, no code change).
+The threat map lists three open items, none started: (1) no limit on wrong Unlock PIN guesses
+(`pinRefused` refuses each one but nothing slows repeated tries); (2) certificate pinning still
+empty (`CertPins`, `<pin-set>`): add real pins with a backup and expiry, or record a decision
+not to; (3) publish the full release-signing SHA-256 (today only in 9, 0.2.0 entry) in the README so
+new installers can check the APK. Kotlin 2.5 (#64) still waits for Hilt (below).
+**Earlier (2026-12-12, release):** **v0.10.0 is released** (#70, tag `v0.10.0`, signed APK
 `leave-n-lock-0.10.0.apk` on the GitHub Release) with #68 and the Dependabot merges below. Installed over
 0.9.0 on the Pixel (`adb install -r`, data kept). **Pixel/car check passed (maintainer,
 2026-12-12):** one-tap Lock on Home, Unlock still asks for the PIN, every screen looks right.
@@ -879,3 +890,7 @@ expires" row; car-reported location. New work goes on its own branch cut from `m
   #66, #67. Minor bump: Home's Lock behaviour changed. versionCode 9 → 10. `## [Unreleased]` rolled
   into `## [0.10.0]`; start a new `## [Unreleased]` heading with the next user-facing change. Not
   Pixel-checked before release.
+- 2026-12-20 — Docs only (`claude/threat-map-release-checklist`): `docs/THREAT_MODEL.md` (threat
+  map: assets, who we guard against, each risk as Covered / Accepted / Open, three open items)
+  and `docs/RELEASE_CHECKLIST.md` (before the PR, release PR, tag and publish incl. signing-cert
+  check, phone/car steps, after the release). Pointers added in 5b, 7b and 8.
